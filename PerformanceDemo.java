@@ -99,5 +99,87 @@ public class PerformanceDemo {
                         PerformanceFilter.WHITE);
 
         System.out.println("Lowercase username: " + lowercaseStats);
+
+        // TEST 7: Time-control and combined filters
+        System.out.println("\n--- Time Control Filter Tests ---");
+
+        List<GameSummary> timedGames = List.of(
+                new GameSummary("Adam", "Bob", "Rated Blitz",
+                        "2026.11.26", "1-0",
+                        "[TimeControl \"180+2\"]"),
+                new GameSummary("Charlie", "Adam", "Rated Blitz",
+                        "2026.11.26", "0-1",
+                        "[TimeControl \"180+2\"]"),
+                new GameSummary("Adam", "David", "Rated Rapid",
+                        "2026.11.26", "1/2-1/2",
+                        "[TimeControl \"600+0\"]"),
+                new GameSummary("Eve", "Adam", "Rated Rapid",
+                        "2026.11.26", "1-0",
+                        "[TimeControl \"600+0\"]"),
+                new GameSummary("Adam", "Frank", "Unknown",
+                        "2026.11.26", "1-0", "")
+        );
+
+        PerformanceStats blitzStats =
+                calculator.calculate(timedGames, "Adam",
+                        PerformanceFilter.ALL, TimeControlFilter.BLITZ);
+
+        PerformanceStats rapidStats =
+                calculator.calculate(timedGames, "Adam",
+                        PerformanceFilter.ALL, TimeControlFilter.RAPID);
+
+        PerformanceStats whiteRapidStats =
+                calculator.calculate(timedGames, "Adam",
+                        PerformanceFilter.WHITE, TimeControlFilter.RAPID);
+
+        PerformanceStats blackBlitzStats =
+                calculator.calculate(timedGames, "Adam",
+                        PerformanceFilter.BLACK, TimeControlFilter.BLITZ);
+
+        PerformanceStats allTimedStats =
+                calculator.calculate(timedGames, "Adam",
+                        PerformanceFilter.ALL, TimeControlFilter.ALL);
+
+        System.out.println("BLITZ: " + blitzStats);
+        System.out.println("RAPID: " + rapidStats);
+        System.out.println("WHITE + RAPID: " + whiteRapidStats);
+        System.out.println("BLACK + BLITZ: " + blackBlitzStats);
+        System.out.println("ALL + ALL: " + allTimedStats);
+
+        // TEST 8: Time-control classification boundaries
+        TimeControlClassifier classifier = new TimeControlClassifier();
+
+        GameSummary blitzBoundary = new GameSummary(
+                "Adam", "Bob", "Test", "2026.11.28", "1-0",
+                "[TimeControl \"479+0\"]"
+        );
+
+        GameSummary rapidBoundary = new GameSummary(
+                "Adam", "Bob", "Test", "2026.11.28", "1-0",
+                "[TimeControl \"480+0\"]"
+        );
+
+        System.out.println("\n--- Boundary Tests ---");
+        System.out.println("479 seconds is Blitz: "
+                + classifier.matches(blitzBoundary, TimeControlFilter.BLITZ));
+        System.out.println("480 seconds is Rapid: "
+                + classifier.matches(rapidBoundary, TimeControlFilter.RAPID));
+
+        // TEST 9: Missing and invalid time controls
+        GameSummary missingTime = new GameSummary(
+                "Adam", "Bob", "Test", "2026.11.28", "1-0", ""
+        );
+
+        GameSummary invalidTime = new GameSummary(
+                "Adam", "Bob", "Test", "2026.11.28", "1-0",
+                "[TimeControl \"invalid\"]"
+        );
+
+        System.out.println("\n--- Invalid Time Control Tests ---");
+        System.out.println("Missing header excluded from Blitz: "
+                + !classifier.matches(missingTime, TimeControlFilter.BLITZ));
+        System.out.println("Invalid header excluded from Rapid: "
+                + !classifier.matches(invalidTime, TimeControlFilter.RAPID));
+
     }
 }

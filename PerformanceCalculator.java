@@ -2,17 +2,37 @@ import java.util.List;
 
 public class PerformanceCalculator {
 
+    private final TimeControlClassifier timeControlClassifier =
+            new TimeControlClassifier();
+
     public PerformanceStats calculate(
             List<GameSummary> games,
             String username
     ) {
-        return calculate(games, username, PerformanceFilter.ALL);
+        return calculate(
+                games, username,
+                PerformanceFilter.ALL,
+                TimeControlFilter.ALL
+        );
     }
 
     public PerformanceStats calculate(
             List<GameSummary> games,
             String username,
             PerformanceFilter filter
+    ) {
+        return calculate(
+                games, username,
+                filter,
+                TimeControlFilter.ALL
+        );
+    }
+
+    public PerformanceStats calculate(
+            List<GameSummary> games,
+            String username,
+            PerformanceFilter colourFilter,
+            TimeControlFilter timeFilter
     ) {
         int wins = 0;
         int draws = 0;
@@ -28,11 +48,15 @@ public class PerformanceCalculator {
                 continue;
             }
 
-            if (filter == PerformanceFilter.WHITE && !isWhite) {
+            if (colourFilter == PerformanceFilter.WHITE && !isWhite) {
                 continue;
             }
 
-            if (filter == PerformanceFilter.BLACK && !isBlack) {
+            if (colourFilter == PerformanceFilter.BLACK && !isBlack) {
+                continue;
+            }
+
+            if (!timeControlClassifier.matches(game, timeFilter)) {
                 continue;
             }
 
