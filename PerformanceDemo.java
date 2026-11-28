@@ -146,6 +146,30 @@ public class PerformanceDemo {
         System.out.println("BLACK + BLITZ: " + blackBlitzStats);
         System.out.println("ALL + ALL: " + allTimedStats);
 
+
+        // Automatically verify combined filter results
+        if (!blitzStats.equals(new PerformanceStats(2, 2, 0, 0))) {
+            throw new AssertionError("Blitz statistics are incorrect");
+        }
+
+        if (!rapidStats.equals(new PerformanceStats(2, 0, 1, 1))) {
+            throw new AssertionError("Rapid statistics are incorrect");
+        }
+
+        if (!whiteRapidStats.equals(new PerformanceStats(1, 0, 1, 0))) {
+            throw new AssertionError("White + Rapid statistics are incorrect");
+        }
+
+        if (!blackBlitzStats.equals(new PerformanceStats(1, 1, 0, 0))) {
+            throw new AssertionError("Black + Blitz statistics are incorrect");
+        }
+
+        if (!allTimedStats.equals(new PerformanceStats(5, 3, 1, 1))) {
+            throw new AssertionError("All-games statistics are incorrect");
+        }
+
+        System.out.println("All combined filter checks passed!");
+
         // TEST 8: Time-control classification boundaries
         TimeControlClassifier classifier = new TimeControlClassifier();
 
@@ -180,6 +204,26 @@ public class PerformanceDemo {
                 + !classifier.matches(missingTime, TimeControlFilter.BLITZ));
         System.out.println("Invalid header excluded from Rapid: "
                 + !classifier.matches(invalidTime, TimeControlFilter.RAPID));
+
+
+        // Automatically verify boundary and invalid-header cases
+        if (!classifier.matches(blitzBoundary, TimeControlFilter.BLITZ)) {
+            throw new AssertionError("479 seconds should be Blitz");
+        }
+
+        if (!classifier.matches(rapidBoundary, TimeControlFilter.RAPID)) {
+            throw new AssertionError("480 seconds should be Rapid");
+        }
+
+        if (classifier.matches(missingTime, TimeControlFilter.BLITZ)) {
+            throw new AssertionError("Missing time control matched Blitz");
+        }
+
+        if (classifier.matches(invalidTime, TimeControlFilter.RAPID)) {
+            throw new AssertionError("Invalid time control matched Rapid");
+        }
+
+        System.out.println("All classifier checks passed!");
 
     }
 }
