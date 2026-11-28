@@ -1,6 +1,7 @@
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -139,6 +140,10 @@ public class HomePage extends JFrame {
         JButton noteButton = new JButton("Edit Note");
         noteButton.addActionListener(e -> editNote());
         toolbar.add(noteButton);
+
+        JButton reviewButton = new JButton("Review Games");
+        reviewButton.addActionListener(e -> showReviewGames());
+        toolbar.add(reviewButton);
 
         return toolbar;
     }
@@ -308,5 +313,69 @@ public class HomePage extends JFrame {
         catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private void showReviewGames() {
+        if (games.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Import games first before reviewing.",
+                    "Review Games", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String username = JOptionPane.showInputDialog(
+                this,
+                "Enter username to review:",
+                "Review Games",
+                JOptionPane.QUESTION_MESSAGE);
+
+        if (username == null || username.isBlank()) {
+            return;
+        }
+
+        String trimmed = username.strip();
+        List<GameSummary> reviewGames = ReviewFilter.gamesToReview(games, trimmed);
+
+        if (reviewGames.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "No games with Elo lost found for \"" + trimmed + "\".",
+                    "Review Games",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String[] columns = {"#", "Elo Lost", "White", "Black", "Result", "Date", "Event"};
+        DefaultTableModel reviewModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        for (int i = 0; i < reviewGames.size(); i++) {
+            GameSummary game = reviewGames.get(i);
+            int eloLost = Math.abs(ReviewFilter.ratingDiffFor(game, trimmed));
+            reviewModel.addRow(new Object[]{
+                    i + 1,
+                    eloLost,
+                    game.white(),
+                    game.black(),
+                    game.result(),
+                    game.date(),
+                    game.event()
+            });
+        }
+
+        JTable reviewTable = new JTable(reviewModel);
+        reviewTable.setRowHeight(26);
+        reviewTable.setFillsViewportHeight(true);
+        reviewTable.getColumnModel().getColumn(0).setMaxWidth(50);
+        reviewTable.getColumnModel().getColumn(1).setMaxWidth(80);
+
+        JDialog dialog = new JDialog(this, "Games to Review - " + trimmed, true);
+        dialog.setSize(800, 450);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout());
+        dialog.add(new JScrollPane(reviewTable), BorderLayout.CENTER);
+        dialog.setVisible(true);
     }
 }
