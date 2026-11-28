@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -37,15 +38,24 @@ public final class ReviewFilter {
     }
 
     /**
-     * Returns games that contain WhiteRatingDiff or BlackRatingDiff data.
+     * Returns games where the given player lost rating (negative rating diff),
+     * sorted in descending order of Elo lost (largest loss first).
      */
-    public static List<GameSummary> withRatingDiff(List<GameSummary> games) {
-        List<GameSummary> matches = new ArrayList<>();
+    public static List<GameSummary> gamesToReview(List<GameSummary> games, String username) {
+        if (username == null || username.isBlank()) {
+            return List.of();
+        }
+
+        String trimmed = username.strip();
+        List<GameSummary> losses = new ArrayList<>();
         for (GameSummary game : games) {
-            if (game.whiteRatingDiff() != null || game.blackRatingDiff() != null) {
-                matches.add(game);
+            Integer diff = ratingDiffFor(game, trimmed);
+            if (diff != null && diff < 0) {
+                losses.add(game);
             }
         }
-        return matches;
+
+        losses.sort(Comparator.comparingInt(game -> ratingDiffFor(game, trimmed)));
+        return losses;
     }
 }
