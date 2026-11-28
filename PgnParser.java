@@ -52,6 +52,20 @@ public final class PgnParser {
                 tags.getOrDefault("Event", "?"),
                 tags.getOrDefault("Date", "?"),
                 tags.getOrDefault("Result", "*"),
+                parseRatingDiff(tags.get("WhiteRatingDiff")),
+                parseRatingDiff(tags.get("BlackRatingDiff")),
                 pgn.strip()));
+    }
+
+    private static Integer parseRatingDiff(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(value.strip());
+        }
+        catch (NumberFormatException ex) {
+            return null;
+        }
     }
 }

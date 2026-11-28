@@ -4,5 +4,7 @@ public record GameSummary(
         String event,
         String date,
         String result,
+        Integer whiteRatingDiff,
+        Integer blackRatingDiff,
         String pgn) {
 }
