@@ -6,6 +6,14 @@ public class PerformanceCalculator {
             List<GameSummary> games,
             String username
     ) {
+        return calculate(games, username, PerformanceFilter.ALL);
+    }
+
+    public PerformanceStats calculate(
+            List<GameSummary> games,
+            String username,
+            PerformanceFilter filter
+    ) {
         int wins = 0;
         int draws = 0;
         int losses = 0;
@@ -17,6 +25,14 @@ public class PerformanceCalculator {
                     game.black().equalsIgnoreCase(username);
 
             if (!isWhite && !isBlack) {
+                continue;
+            }
+
+            if (filter == PerformanceFilter.WHITE && !isWhite) {
+                continue;
+            }
+
+            if (filter == PerformanceFilter.BLACK && !isBlack) {
                 continue;
             }
 
