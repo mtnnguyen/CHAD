@@ -225,5 +225,50 @@ public class PerformanceDemo {
 
         System.out.println("All classifier checks passed!");
 
+        // TEST 10: Integration with the actual PGN parser
+        System.out.println("\n--- PGN Integration Test ---");
+
+        String samplePgn =
+                "[Event \"Rated Blitz game\"]\n"
+                        + "[White \"Adam\"]\n"
+                        + "[Black \"Bob\"]\n"
+                        + "[Result \"1-0\"]\n"
+                        + "[TimeControl \"180+2\"]\n"
+                        + "\n"
+                        + "1. e4 e5 1-0\n"
+                        + "\n"
+                        + "[Event \"Rated Rapid game\"]\n"
+                        + "[White \"Charlie\"]\n"
+                        + "[Black \"Adam\"]\n"
+                        + "[Result \"0-1\"]\n"
+                        + "[TimeControl \"600+0\"]\n"
+                        + "\n"
+                        + "1. d4 d5 0-1\n";
+
+        List<GameSummary> importedGames =
+                PgnParser.parse(samplePgn);
+
+        PerformanceStats importedBlitz =
+                calculator.calculate(importedGames, "Adam",
+                        PerformanceFilter.WHITE, TimeControlFilter.BLITZ);
+
+        PerformanceStats importedRapid =
+                calculator.calculate(importedGames, "Adam",
+                        PerformanceFilter.BLACK, TimeControlFilter.RAPID);
+
+        if (importedGames.size() != 2) {
+            throw new AssertionError("Expected 2 imported games");
+        }
+
+        if (!importedBlitz.equals(new PerformanceStats(1, 1, 0, 0))) {
+            throw new AssertionError("Imported Blitz statistics are incorrect");
+        }
+
+        if (!importedRapid.equals(new PerformanceStats(1, 1, 0, 0))) {
+            throw new AssertionError("Imported Rapid statistics are incorrect");
+        }
+
+        System.out.println("PGN integration test passed!");
+
     }
 }
