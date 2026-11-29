@@ -81,7 +81,6 @@ public class HomePage extends JFrame {
         table.setFillsViewportHeight(true);
         table.getColumnModel().getColumn(0).setMaxWidth(50);
         table.getColumnModel().getColumn(GameTableModel.BOOKMARK_COLUMN).setMaxWidth(90);
-        table.getColumnModel().getColumn(GameTableModel.REVIEWED_COLUMN).setMaxWidth(90);
         table.getColumnModel().getColumn(GameTableModel.NOTE_COLUMN).setPreferredWidth(240);
         table.addMouseListener(new MouseAdapter() {
             @Override
@@ -96,11 +95,6 @@ public class HomePage extends JFrame {
                 if (viewColumn == GameTableModel.BOOKMARK_COLUMN) {
                     if (e.getClickCount() == 1) {
                         toggleBookmark();
-                    }
-                }
-                else if (viewColumn == GameTableModel.REVIEWED_COLUMN) {
-                    if (e.getClickCount() == 1) {
-                        toggleReviewed();
                     }
                 }
                 else if (e.getClickCount() == 2) {
@@ -154,7 +148,7 @@ public class HomePage extends JFrame {
         noteButton.addActionListener(e -> editNote());
         toolbar.add(noteButton);
 
-        toolbar.add(new ReviewGamesButton(this, games));
+        toolbar.add(new ReviewGamesButton(this, games, library));
 
         return toolbar;
     }
@@ -169,7 +163,7 @@ public class HomePage extends JFrame {
             if (bookmarkedOnly.isSelected() && !bookmarked) {
                 continue;
             }
-            rows.add(new GameRow(game, bookmarked, library.isReviewed(game), library.noteFor(game)));
+            rows.add(new GameRow(game, bookmarked, library.noteFor(game)));
         }
 
         tableModel.setRows(rows);
@@ -216,23 +210,6 @@ public class HomePage extends JFrame {
 
         try {
             library.setBookmarked(game, !library.isBookmarked(game));
-            refreshTable();
-        }
-        catch (IOException ex) {
-            showSaveError(ex);
-        }
-    }
-
-    private void toggleReviewed() {
-        GameSummary game = selectedGame();
-        if (game == null) {
-            JOptionPane.showMessageDialog(this, "Select a game first.",
-                    "Reviewed", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-
-        try {
-            library.setReviewed(game, !library.isReviewed(game));
             refreshTable();
         }
         catch (IOException ex) {
