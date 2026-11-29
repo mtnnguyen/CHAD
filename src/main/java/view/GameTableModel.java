@@ -12,10 +12,11 @@ import java.util.List;
 public final class GameTableModel extends AbstractTableModel {
 
     public static final int BOOKMARK_COLUMN = 1;
-    public static final int NOTE_COLUMN = 7;
+    public static final int REVIEWED_COLUMN = 2;
+    public static final int NOTE_COLUMN = 8;
 
     private static final String[] COLUMNS =
-            {"#", "Bookmark", "White", "Black", "Result", "Date", "Event", "Note"};
+            {"#", "Bookmark", "Reviewed", "White", "Black", "Result", "Date", "Event", "Note"};
 
     private List<GameRow> rows = new ArrayList<>();
 
@@ -50,7 +51,7 @@ public final class GameTableModel extends AbstractTableModel {
         if (column == 0) {
             return Integer.class;
         }
-        if (column == BOOKMARK_COLUMN) {
+        if (column == BOOKMARK_COLUMN || column == REVIEWED_COLUMN) {
             return Boolean.class;
         }
         return String.class;
@@ -68,11 +69,12 @@ public final class GameTableModel extends AbstractTableModel {
         return switch (column) {
             case 0 -> row + 1;
             case BOOKMARK_COLUMN -> gameRow.bookmarked();
-            case 2 -> game.white();
-            case 3 -> game.black();
-            case 4 -> game.result();
-            case 5 -> game.date();
-            case 6 -> game.event();
+            case REVIEWED_COLUMN -> gameRow.reviewed();
+            case 3 -> game.white();
+            case 4 -> game.black();
+            case 5 -> game.result();
+            case 6 -> game.date();
+            case 7 -> game.event();
             case NOTE_COLUMN -> preview(gameRow.note());
             default -> "";
         };

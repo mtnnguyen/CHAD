@@ -22,6 +22,7 @@ import java.util.Properties;
 public final class LibraryStore {
 
     private static final String BOOKMARK_SUFFIX = ".bookmarked";
+    private static final String REVIEWED_SUFFIX = ".reviewed";
     private static final String NOTE_SUFFIX = ".note";
 
     private final Path file;
@@ -50,6 +51,10 @@ public final class LibraryStore {
         return Boolean.parseBoolean(properties.getProperty(keyFor(game) + BOOKMARK_SUFFIX, "false"));
     }
 
+    public boolean isReviewed(GameSummary game) {
+        return Boolean.parseBoolean(properties.getProperty(keyFor(game) + REVIEWED_SUFFIX, "false"));
+    }
+
     public String noteFor(GameSummary game) {
         return properties.getProperty(keyFor(game) + NOTE_SUFFIX, "");
     }
@@ -57,6 +62,17 @@ public final class LibraryStore {
     public void setBookmarked(GameSummary game, boolean bookmarked) throws IOException {
         String key = keyFor(game) + BOOKMARK_SUFFIX;
         if (bookmarked) {
+            properties.setProperty(key, "true");
+        }
+        else {
+            properties.remove(key);
+        }
+        save();
+    }
+
+    public void setReviewed(GameSummary game, boolean reviewed) throws IOException {
+        String key = keyFor(game) + REVIEWED_SUFFIX;
+        if (reviewed) {
             properties.setProperty(key, "true");
         }
         else {
