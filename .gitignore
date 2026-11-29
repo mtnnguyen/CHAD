@@ -10,3 +10,9 @@ build/
 
 # macOS
 .DS_Store
+
+.idea/
+.DS_Store
+build/
+.gradle/
+out/
