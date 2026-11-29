@@ -100,6 +100,15 @@ public class PerformanceDemo {
 
         System.out.println("Lowercase username: " + lowercaseStats);
 
+        // Automatically verify colour filter results
+        checkStats(allStats, 4, 2, 1, 1);
+        checkStats(whiteStats, 2, 1, 1, 0);
+        checkStats(blackStats, 2, 1, 0, 1);
+        checkStats(noBlackGames, 0, 0, 0, 0);
+        checkStats(lowercaseStats, 2, 1, 1, 0);
+
+        System.out.println("All colour filter checks passed!");
+
         // TEST 7: Time-control and combined filters
         System.out.println("\n--- Time Control Filter Tests ---");
 
@@ -223,6 +232,19 @@ public class PerformanceDemo {
             throw new AssertionError("Invalid time control matched Rapid");
         }
 
+        // Verify null PGN values are handled safely
+        GameSummary nullPgnGame = new GameSummary(
+                "Adam", "Bob", "Test", "2026.11.28", "1-0", null
+        );
+
+        if (classifier.matches(nullPgnGame, TimeControlFilter.BLITZ)) {
+            throw new AssertionError("Null PGN should not match Blitz");
+        }
+
+        if (classifier.matches(nullPgnGame, TimeControlFilter.RAPID)) {
+            throw new AssertionError("Null PGN should not match Rapid");
+        }
+
         System.out.println("All classifier checks passed!");
 
         // TEST 10: Integration with the actual PGN parser
@@ -270,5 +292,22 @@ public class PerformanceDemo {
 
         System.out.println("PGN integration test passed!");
 
+    }
+
+    private static void checkStats(
+            PerformanceStats actual,
+            int total,
+            int wins,
+            int draws,
+            int losses
+    ) {
+        PerformanceStats expected =
+                new PerformanceStats(total, wins, draws, losses);
+
+        if (!expected.equals(actual)) {
+            throw new AssertionError(
+                    "Expected " + expected + " but got " + actual
+            );
+        }
     }
 }
