@@ -1,3 +1,6 @@
+package entity;
+
+
 public class OpeningStatistics {
 
     private final String openingName;

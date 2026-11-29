@@ -1,3 +1,7 @@
+package use_case;
+
+import entity.GameSummary;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

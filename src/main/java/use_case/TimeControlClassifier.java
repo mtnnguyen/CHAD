@@ -1,3 +1,8 @@
+package use_case;
+
+import entity.GameSummary;
+import entity.TimeControlFilter;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 

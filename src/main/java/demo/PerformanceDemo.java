@@ -1,3 +1,13 @@
+package demo;
+
+import entity.GameSummary;
+import entity.PerformanceFilter;
+import entity.PerformanceStats;
+import entity.TimeControlFilter;
+import use_case.PerformanceCalculator;
+import use_case.TimeControlClassifier;
+import data_access.PgnParser;
+
 import java.util.List;
 
 public class PerformanceDemo {

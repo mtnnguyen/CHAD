@@ -1,3 +1,6 @@
+package entity;
+
+
 public record GameSummary(
         String white,
         String black,

@@ -1,3 +1,7 @@
+package app;
+
+import view.HomePage;
+
 import javax.swing.SwingUtilities;
 
 public class Main {

@@ -1,3 +1,7 @@
+package data_access;
+
+import entity.GameSummary;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;

@@ -1,3 +1,6 @@
+package entity;
+
+
 public record PerformanceStats(
         int totalGames,
         int wins,

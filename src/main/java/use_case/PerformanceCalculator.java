@@ -1,3 +1,10 @@
+package use_case;
+
+import entity.GameSummary;
+import entity.PerformanceFilter;
+import entity.PerformanceStats;
+import entity.TimeControlFilter;
+
 import java.util.List;
 
 public class PerformanceCalculator {

@@ -1,3 +1,8 @@
+package use_case;
+
+import entity.OpeningResult;
+import entity.OpeningStatistics;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
