@@ -23,6 +23,7 @@ public final class LibraryStore {
 
     private static final String BOOKMARK_SUFFIX = ".bookmarked";
     private static final String REVIEWED_SUFFIX = ".reviewed";
+    private static final String REVIEW_SUFFIX = ".review";
     private static final String NOTE_SUFFIX = ".note";
 
     private final Path file;
@@ -55,6 +56,10 @@ public final class LibraryStore {
         return Boolean.parseBoolean(properties.getProperty(keyFor(game) + REVIEWED_SUFFIX, "false"));
     }
 
+    public String reviewFor(GameSummary game) {
+        return properties.getProperty(keyFor(game) + REVIEW_SUFFIX, "");
+    }
+
     public String noteFor(GameSummary game) {
         return properties.getProperty(keyFor(game) + NOTE_SUFFIX, "");
     }
@@ -77,6 +82,18 @@ public final class LibraryStore {
         }
         else {
             properties.remove(key);
+        }
+        save();
+    }
+
+    public void setReview(GameSummary game, String review) throws IOException {
+        String key = keyFor(game) + REVIEW_SUFFIX;
+        String cleaned = review == null ? "" : review.strip();
+        if (cleaned.isEmpty()) {
+            properties.remove(key);
+        }
+        else {
+            properties.setProperty(key, cleaned);
         }
         save();
     }

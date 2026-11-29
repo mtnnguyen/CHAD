@@ -18,6 +18,7 @@ import java.util.List;
 public class ReviewGamesButton extends JButton {
 
     private static final int REVIEWED_COLUMN = 1;
+    private static final int REVIEW_COLUMN = 8;
 
     private final Frame owner;
     private final List<GameSummary> games;
@@ -62,7 +63,7 @@ public class ReviewGamesButton extends JButton {
         List<GameSummary> displayedGames = new ArrayList<>();
         JToggleButton unreviewedOnlyButton = new JToggleButton("Unreviewed only");
 
-        String[] columns = {"#", "Reviewed", "Elo Lost", "White", "Black", "Result", "Date", "Event"};
+        String[] columns = {"#", "Reviewed", "Elo Lost", "White", "Black", "Result", "Date", "Event", "Review"};
         DefaultTableModel reviewModel = new DefaultTableModel(columns, 0) {
             @Override
             public Class<?> getColumnClass(int column) {
@@ -77,7 +78,7 @@ public class ReviewGamesButton extends JButton {
 
             @Override
             public boolean isCellEditable(int row, int column) {
-                return column == REVIEWED_COLUMN;
+                return column == REVIEWED_COLUMN || column == REVIEW_COLUMN;
             }
 
             @Override
@@ -93,9 +94,18 @@ public class ReviewGamesButton extends JButton {
                         }
                     }
                     catch (IOException ex) {
-                        JOptionPane.showMessageDialog(owner,
-                                "Could not save your library:\n" + ex.getMessage(),
-                                "Save failed", JOptionPane.ERROR_MESSAGE);
+                        showSaveError(ex);
+                    }
+                }
+                else if (column == REVIEW_COLUMN) {
+                    GameSummary game = displayedGames.get(row);
+                    String text = aValue == null ? "" : aValue.toString().strip();
+                    try {
+                        library.setReview(game, text);
+                        super.setValueAt(text, row, column);
+                    }
+                    catch (IOException ex) {
+                        showSaveError(ex);
                     }
                 }
             }
@@ -112,12 +122,18 @@ public class ReviewGamesButton extends JButton {
         JTable reviewTable = new JTable(reviewModel);
         reviewTable.setRowHeight(26);
         reviewTable.setFillsViewportHeight(true);
+        reviewTable.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         reviewTable.getColumnModel().getColumn(0).setMaxWidth(50);
         reviewTable.getColumnModel().getColumn(REVIEWED_COLUMN).setMaxWidth(80);
         reviewTable.getColumnModel().getColumn(2).setMaxWidth(80);
+        reviewTable.getColumnModel().getColumn(REVIEW_COLUMN).setPreferredWidth(240);
+
+        DefaultCellEditor reviewEditor = new DefaultCellEditor(new JTextField());
+        reviewEditor.setClickCountToStart(1);
+        reviewTable.getColumnModel().getColumn(REVIEW_COLUMN).setCellEditor(reviewEditor);
 
         JDialog dialog = new JDialog(owner, "Games to Review - " + trimmed, true);
-        dialog.setSize(850, 450);
+        dialog.setSize(1000, 450);
         dialog.setLocationRelativeTo(owner);
         dialog.setLayout(new BorderLayout());
         dialog.add(topBar, BorderLayout.NORTH);
@@ -149,8 +165,15 @@ public class ReviewGamesButton extends JButton {
                     game.black(),
                     game.result(),
                     game.date(),
-                    game.event()
+                    game.event(),
+                    library.reviewFor(game)
             });
         }
+    }
+
+    private void showSaveError(IOException ex) {
+        JOptionPane.showMessageDialog(owner,
+                "Could not save your library:\n" + ex.getMessage(),
+                "Save failed", JOptionPane.ERROR_MESSAGE);
     }
 }
