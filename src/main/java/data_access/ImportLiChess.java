@@ -14,7 +14,7 @@ public class ImportLiChess {
     public static List<GameSummary> importGames(String username)
             throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("https://lichess.org/api/games/user/" + username + "?max=100"))
+                .uri(URI.create("https://lichess.org/api/games/user/" + username + "?max=100&opening=true"))
                 .header("Accept", "application/x-chess-pgn")
                 .GET()
                 .build();
