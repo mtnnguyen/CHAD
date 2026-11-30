@@ -8,6 +8,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
 
 public class ResultsBreakdownPanel extends JComponent {
 
@@ -42,11 +43,16 @@ public class ResultsBreakdownPanel extends JComponent {
             int width = getWidth();
             int height = getHeight();
 
+            // Clip all coloured segments to one rounded outline.
+            RoundRectangle2D roundedBar = new RoundRectangle2D.Double(
+                    0, 0, width, height, height, height
+            );
+            g.setClip(roundedBar);
+
             g.setColor(BACKGROUND);
-            g.fillRoundRect(0, 0, width, height, height, height);
+            g.fill(roundedBar);
 
             int total = stats.totalGames();
-
             if (total <= 0) {
                 return;
             }
@@ -68,7 +74,12 @@ public class ResultsBreakdownPanel extends JComponent {
             g.fillRect(winsWidth, 0, drawsWidth, height);
 
             g.setColor(LOSS_COLOR);
-            g.fillRect(winsWidth + drawsWidth, 0, lossesWidth, height);
+            g.fillRect(
+                    winsWidth + drawsWidth,
+                    0,
+                    lossesWidth,
+                    height
+            );
         }
         finally {
             g.dispose();

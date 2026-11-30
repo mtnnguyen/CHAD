@@ -1,4 +1,3 @@
-
 package view;
 
 import entity.GameSummary;
@@ -33,6 +32,8 @@ public class PerformanceDashboardPanel extends JPanel {
     private static final Color GREEN = new Color(128, 219, 173);
     private static final Color RED = new Color(240, 148, 148);
     private static final Color NEUTRAL = new Color(184, 196, 206);
+
+    private static final int CARD_RADIUS = 18;
 
     private final PerformanceController controller;
     private final PerformanceViewModel viewModel;
@@ -206,10 +207,33 @@ public class PerformanceDashboardPanel extends JPanel {
 
     private void styleComboBox(JComboBox<?> comboBox) {
         comboBox.setFont(new Font("SansSerif", Font.BOLD, 12));
-        comboBox.setBackground(CARD_BACKGROUND);
-        comboBox.setForeground(TEXT_PRIMARY);
+        comboBox.setBackground(Color.WHITE);
+        comboBox.setForeground(new Color(35, 45, 55));
         comboBox.setFocusable(false);
         comboBox.setPreferredSize(new Dimension(125, 34));
+
+        comboBox.setRenderer((list, value, index, isSelected, cellHasFocus) -> {
+            JLabel label = new JLabel(
+                    value == null ? "" : value.toString()
+            );
+
+            label.setOpaque(true);
+            label.setFont(new Font("SansSerif", Font.BOLD, 12));
+            label.setBorder(
+                    BorderFactory.createEmptyBorder(5, 10, 5, 10)
+            );
+
+            if (isSelected && index >= 0) {
+                label.setBackground(new Color(65, 125, 100));
+                label.setForeground(Color.WHITE);
+            }
+            else {
+                label.setBackground(Color.WHITE);
+                label.setForeground(new Color(35, 45, 55));
+            }
+
+            return label;
+        });
     }
 
     private JPanel buildStatisticsCards() {
@@ -241,9 +265,12 @@ public class PerformanceDashboardPanel extends JPanel {
             JLabel value,
             Color valueColor
     ) {
-        JPanel card = new JPanel();
+        JPanel card = new RoundedPanel(
+                CARD_BACKGROUND,
+                CARD_RADIUS
+        );
+
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(CARD_BACKGROUND);
         card.setBorder(
                 BorderFactory.createEmptyBorder(20, 18, 20, 18)
         );
@@ -263,9 +290,12 @@ public class PerformanceDashboardPanel extends JPanel {
     }
 
     private JPanel buildResultsCard() {
-        JPanel card = new JPanel();
+        JPanel card = new RoundedPanel(
+                CARD_BACKGROUND,
+                CARD_RADIUS
+        );
+
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(CARD_BACKGROUND);
         card.setBorder(
                 BorderFactory.createEmptyBorder(20, 20, 20, 20)
         );
