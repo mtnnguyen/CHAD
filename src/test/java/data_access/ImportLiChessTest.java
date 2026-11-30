@@ -13,7 +13,7 @@ class ImportLiChessTest {
     void keepsUsernameInOnePathSegmentAndBoundsTheExport() {
         var request = ImportLiChess.requestFor("a/b?c d");
         assertEquals("/api/games/user/a%2Fb%3Fc%20d", request.uri().getRawPath());
-        assertEquals("max=100", request.uri().getRawQuery());
+        assertEquals("max=100&opening=true", request.uri().getRawQuery());
         assertThrows(IllegalArgumentException.class, () -> ImportLiChess.requestFor(null));
     }
 

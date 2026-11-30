@@ -177,6 +177,10 @@ public class HomePage extends JFrame {
 
         toolbar.add(new ReviewGamesButton(this, games, controller));
 
+        JButton openingsButton = new JButton("Openings");
+        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games));
+        toolbar.add(openingsButton);
+
         return toolbar;
     }
 

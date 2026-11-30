@@ -37,7 +37,7 @@ public class ImportLiChess {
         String encodedUsername = URLEncoder.encode(username.strip(), StandardCharsets.UTF_8)
                 .replace("+", "%20");
         return HttpRequest.newBuilder()
-                .uri(URI.create("https://lichess.org/api/games/user/" + encodedUsername + "?max=100"))
+                .uri(URI.create("https://lichess.org/api/games/user/" + encodedUsername + "?max=100&opening=true"))
                 .header("Accept", "application/x-chess-pgn")
                 .timeout(Duration.ofSeconds(30))
                 .GET()
