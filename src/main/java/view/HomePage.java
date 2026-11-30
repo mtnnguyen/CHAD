@@ -1,10 +1,8 @@
 package view;
 
 import entity.GameSummary;
-import use_case.GameSearch;
 import use_case.ReviewFilter;
 import data_access.ImportLiChess;
-import data_access.LibraryStore;
 import data_access.PgnParser;
 
 import javax.swing.*;
@@ -26,7 +24,7 @@ public class HomePage extends JFrame {
     private static final String LIST_CARD = "list";
 
     private final List<GameSummary> games = new ArrayList<>();
-    private final LibraryStore library = new LibraryStore();
+    private final LibraryController controller;
     private final GameTableModel tableModel = new GameTableModel();
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
@@ -34,12 +32,12 @@ public class HomePage extends JFrame {
     private final JLabel status = new JLabel(" No games imported");
     private final JTextField searchField = new JTextField(22);
     private final JCheckBox bookmarkedOnly = new JCheckBox("Bookmarked only");
-    private final String loadWarning = library.loadWarning();
     private JTable table;
     private String importMessage = "";
 
-    public HomePage() {
+    public HomePage(LibraryController controller) {
         super("Chess Game Analyzer");
+        this.controller = controller;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setLocationRelativeTo(null);
@@ -159,16 +157,9 @@ public class HomePage extends JFrame {
 
     /** Builds and shows the rows that match the search and bookmark filter. */
     private void refreshTable() {
-        List<GameSummary> matchingGames = GameSearch.filter(games, searchField.getText());
-        List<GameRow> rows = new ArrayList<>();
-
-        for (GameSummary game : matchingGames) {
-            boolean bookmarked = library.isBookmarked(game);
-            if (bookmarkedOnly.isSelected() && !bookmarked) {
-                continue;
-            }
-            rows.add(new GameRow(game, bookmarked, library.noteFor(game)));
-        }
+        LibraryController.Snapshot snapshot =
+                controller.search(games, searchField.getText(), bookmarkedOnly.isSelected());
+        List<GameRow> rows = snapshot.rows();
 
         tableModel.setRows(rows);
 
@@ -182,18 +173,12 @@ public class HomePage extends JFrame {
             cards.show(content, LIST_CARD);
         }
 
-        int bookmarkCount = 0;
-        for (GameSummary game : games) {
-            if (library.isBookmarked(game)) {
-                bookmarkCount++;
-            }
-        }
-
-        String warning = loadWarning.isEmpty() ? "" : " | " + loadWarning;
+        String warning = controller.loadWarning();
+        warning = warning.isEmpty() ? "" : " | " + warning;
         status.setText(games.isEmpty()
                 ? " No games imported" + warning
                 : " " + rows.size() + " of " + games.size() + " game(s) shown | "
-                        + bookmarkCount + " bookmarked" + importMessage + warning);
+                        + snapshot.bookmarkedCount() + " bookmarked" + importMessage + warning);
     }
 
     private GameSummary selectedGame() {
@@ -213,7 +198,7 @@ public class HomePage extends JFrame {
         }
 
         try {
-            library.setBookmarked(game, !library.isBookmarked(game));
+            controller.toggleBookmark(game);
             refreshTable();
         }
         catch (IOException ex) {
@@ -229,7 +214,7 @@ public class HomePage extends JFrame {
             return;
         }
 
-        JTextArea area = new JTextArea(library.noteFor(game), 10, 48);
+        JTextArea area = new JTextArea(controller.noteFor(game), 10, 48);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         JScrollPane scroll = new JScrollPane(area);
@@ -243,7 +228,7 @@ public class HomePage extends JFrame {
 
         if (choice == JOptionPane.OK_OPTION) {
             try {
-                library.setNote(game, area.getText());
+                controller.saveNote(game, area.getText());
                 refreshTable();
             }
             catch (IOException ex) {

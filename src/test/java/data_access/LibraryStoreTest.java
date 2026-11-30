@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -231,6 +233,15 @@ class LibraryStoreTest {
 
         assertTrue(Files.exists(nested));
         assertTrue(new LibraryStore(nested).isBookmarked(makeGame("1. e4")));
+    }
+
+    @Test
+    void saveLeavesNoTemporaryFilesBehind() throws IOException {
+        store.setBookmarked(makeGame("1. e4"), true);
+
+        try (Stream<Path> files = Files.list(tempDir)) {
+            assertEquals(List.of(libraryFile), files.toList());
+        }
     }
 
     @Test
