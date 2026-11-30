@@ -1,6 +1,7 @@
 package data_access;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,6 +14,7 @@ class PgnParserTest {
     @Test
     void parsesAllBundledGames() throws Exception {
         try (InputStream sample = getClass().getResourceAsStream("/sample-games.pgn")) {
+            assertNotNull(sample, "Bundled sample-games.pgn is missing from the test classpath");
             var games = PgnParser.parse(new String(sample.readAllBytes(), StandardCharsets.UTF_8));
             assertEquals(3, games.size());
             assertEquals("DemoPlayer", games.get(0).white());
