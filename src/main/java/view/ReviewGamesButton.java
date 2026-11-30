@@ -1,6 +1,5 @@
 package view;
 
-import data_access.LibraryStore;
 import entity.GameSummary;
 import use_case.ReviewFilter;
 
@@ -22,9 +21,9 @@ public class ReviewGamesButton extends JButton {
 
     private final Frame owner;
     private final List<GameSummary> games;
-    private final LibraryStore library;
+    private final LibraryController library;
 
-    public ReviewGamesButton(Frame owner, List<GameSummary> games, LibraryStore library) {
+    public ReviewGamesButton(Frame owner, List<GameSummary> games, LibraryController library) {
         super("Review Games");
         this.owner = owner;
         this.games = games;

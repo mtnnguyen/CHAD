@@ -119,6 +119,24 @@ class LibraryControllerTest {
         }
 
         @Override
+        public boolean isReviewed(GameSummary game) {
+            return false;
+        }
+
+        @Override
+        public String reviewFor(GameSummary game) {
+            return "";
+        }
+
+        @Override
+        public void setReviewed(GameSummary game, boolean reviewed) {
+        }
+
+        @Override
+        public void setReview(GameSummary game, String review) {
+        }
+
+        @Override
         public String loadWarning() {
             return "";
         }
