@@ -209,7 +209,6 @@ public class PerformanceDashboardPanel extends JPanel {
         comboBox.setFont(new Font("SansSerif", Font.BOLD, 12));
         comboBox.setBackground(Color.WHITE);
         comboBox.setForeground(new Color(35, 45, 55));
-        comboBox.setFocusable(false);
         comboBox.setPreferredSize(new Dimension(125, 34));
 
         comboBox.setRenderer((list, value, index, isSelected, cellHasFocus) -> {

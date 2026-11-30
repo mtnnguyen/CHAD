@@ -10,6 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PerformanceInteractorTest {
 
@@ -76,6 +77,36 @@ class PerformanceInteractorTest {
                 new PerformanceStats(0, 0, 0, 0),
                 output.response.stats()
         );
+    }
+
+    // TEST 3: Invalid game result
+    @Test
+    void rejectsInvalidGameResult() {
+        FakeOutputBoundary output = new FakeOutputBoundary();
+
+        PerformanceInteractor interactor = new PerformanceInteractor(
+                new PerformanceCalculator(),
+                output
+        );
+
+        GameSummary invalidGame = new GameSummary(
+                "Adam", "Bob", "Blitz", "2026.11.29",
+                "invalid", "[TimeControl \"180+2\"]"
+        );
+
+        PerformanceRequestModel request = new PerformanceRequestModel(
+                List.of(invalidGame),
+                "Adam",
+                PerformanceFilter.ALL,
+                TimeControlFilter.ALL
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> interactor.execute(request)
+        );
+
+        assertEquals("Invalid game result: invalid", exception.getMessage());
     }
 
     private static class FakeOutputBoundary

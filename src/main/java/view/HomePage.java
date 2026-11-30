@@ -446,7 +446,18 @@ public class HomePage extends JFrame {
             PerformanceDashboardPanel dashboard =
                     new PerformanceDashboardPanel(controller, viewModel);
 
-            dashboard.setGames(games, username.strip());
+            try {
+                dashboard.setGames(games, username.strip());
+            }
+            catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not calculate performance statistics:\n" + ex.getMessage(),
+                        "Performance Dashboard",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
 
             JDialog dialog = new JDialog(
                     this,
