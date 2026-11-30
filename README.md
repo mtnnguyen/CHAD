@@ -1,2 +1,28 @@
 # CHAD
-Chess History, Analytics &amp; Development
+Chess History, Analytics & Development
+
+A Java desktop app for importing and exploring chess games.
+
+## Features
+- Import games from a local PGN file or from Lichess by username
+- Browse your game library and search by player, event, date or result
+- Bookmark games and add notes (saved locally between sessions)
+- Review games where you lost the most rating
+- Opening and performance statistics, including time control filtering
+
+## Getting Started
+Requires Java 17 or newer.
+
+```
+./gradlew run
+```
+
+Run the tests with `./gradlew test`.
+
+## Project Structure
+The code follows a clean architecture layout under `src/main/java`:
+- `entity` – core data classes (games, statistics, filters)
+- `use_case` – application logic (search, review, openings, performance)
+- `data_access` – PGN parsing, Lichess import and local storage
+- `view` – Swing user interface
+- `app` – entry point (`Main`)
