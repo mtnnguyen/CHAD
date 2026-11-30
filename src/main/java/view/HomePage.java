@@ -23,6 +23,12 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
+import interface_adapter.PerformanceController;
+import interface_adapter.PerformancePresenter;
+import interface_adapter.PerformanceViewModel;
+import use_case.PerformanceCalculator;
+import use_case.PerformanceInteractor;
+
 public class HomePage extends JFrame {
 
     private static final String EMPTY_CARD = "empty";
@@ -74,7 +80,23 @@ public class HomePage extends JFrame {
     private JComponent buildContent() {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
-        wrapper.add(buildToolbar(), BorderLayout.NORTH);
+        JPanel topControls = new JPanel();
+        topControls.setLayout(new BoxLayout(topControls, BoxLayout.Y_AXIS));
+
+        JComponent toolbar = buildToolbar();
+        toolbar.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton performanceButton = new JButton("Performance");
+        performanceButton.addActionListener(e -> showPerformanceDashboard());
+
+        JPanel performanceRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        performanceRow.add(performanceButton);
+        performanceRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        topControls.add(toolbar);
+        topControls.add(performanceRow);
+
+        wrapper.add(topControls, BorderLayout.NORTH);
 
         emptyLabel.setForeground(Color.GRAY);
         content.add(emptyLabel, EMPTY_CARD);
@@ -354,4 +376,65 @@ public class HomePage extends JFrame {
     private void showImportError(String message) {
         JOptionPane.showMessageDialog(this, message, "Import failed", JOptionPane.ERROR_MESSAGE);
     }
+
+    private void showPerformanceDashboard() {
+            if (games.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Import games first to view your performance.",
+                        "Performance Dashboard",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+            }
+
+            String username = JOptionPane.showInputDialog(
+                    this,
+                    "Enter the username to analyze:",
+                    "Performance Dashboard",
+                    JOptionPane.QUESTION_MESSAGE
+            );
+
+            if (username == null || username.isBlank()) {
+                return;
+            }
+
+            PerformanceViewModel viewModel = new PerformanceViewModel();
+            PerformancePresenter presenter = new PerformancePresenter(viewModel);
+
+            PerformanceInteractor interactor = new PerformanceInteractor(
+                    new PerformanceCalculator(),
+                    presenter
+            );
+
+            PerformanceController controller =
+                    new PerformanceController(interactor);
+
+            PerformanceDashboardPanel dashboard =
+                    new PerformanceDashboardPanel(controller, viewModel);
+
+            try {
+                dashboard.setGames(games, username.strip());
+            }
+            catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not calculate performance statistics:\n" + ex.getMessage(),
+                        "Performance Dashboard",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            JDialog dialog = new JDialog(
+                    this,
+                    "CHAD - Performance Dashboard",
+                    true
+            );
+
+            dialog.setSize(1050, 580);
+            dialog.setLocationRelativeTo(this);
+            dialog.setContentPane(dashboard);
+            dialog.setVisible(true);
+        }
 }
