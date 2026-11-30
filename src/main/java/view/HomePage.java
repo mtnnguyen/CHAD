@@ -16,9 +16,15 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 
 public class HomePage extends JFrame {
 
@@ -26,6 +32,7 @@ public class HomePage extends JFrame {
     private static final String LIST_CARD = "list";
 
     private final List<GameSummary> games = new ArrayList<>();
+    private final JButton importButton = new JButton("Import Games");
     private final LibraryStore library = new LibraryStore();
     private final GameTableModel tableModel = new GameTableModel();
     private final CardLayout cards = new CardLayout();
@@ -60,7 +67,6 @@ public class HomePage extends JFrame {
         JLabel title = new JLabel("Chess Game Analyzer");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
 
-        JButton importButton = new JButton("Import Games");
         importButton.addActionListener(e -> showImportMenu());
 
         header.add(title, BorderLayout.WEST);
@@ -259,7 +265,7 @@ public class HomePage extends JFrame {
     }
 
     private void showImportMenu() {
-        String[] options = {"Local PGN File", "Lichess"};
+        String[] options = {"Local PGN File", "Lichess", "Sample Games"};
 
         int choice = JOptionPane.showOptionDialog(
                 this,
@@ -276,8 +282,25 @@ public class HomePage extends JFrame {
             importGames();
         }
         else if (choice == 1) {
-            String username = JOptionPane.showInputDialog(this, "Enter your LiChess username");
-            importFromLichess(username);
+            String username = JOptionPane.showInputDialog(this, "Enter your Lichess username");
+            if (username == null) {
+                return;
+            }
+            if (username.isBlank()) {
+                showImportError("Enter a Lichess username.");
+                return;
+            }
+            runImport("Lichess", () -> ImportLiChess.importGames(username));
+        }
+        else if (choice == 2) {
+            runImport("sample games", () -> {
+                try (InputStream sample = HomePage.class.getResourceAsStream("/sample-games.pgn")) {
+                    if (sample == null) {
+                        throw new IOException("The bundled sample PGN is missing.");
+                    }
+                    return PgnParser.parse(new String(sample.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            });
         }
     }
 
@@ -290,14 +313,7 @@ public class HomePage extends JFrame {
         }
 
         File file = chooser.getSelectedFile();
-        try {
-            List<GameSummary> imported = PgnParser.parse(Files.readString(file.toPath()));
-            addImportedGames(imported, file.getName());
-        }
-        catch (IOException ex) {
-            JOptionPane.showMessageDialog(this, "Could not read file:\n" + ex.getMessage(),
-                    "Import failed", JOptionPane.ERROR_MESSAGE);
-        }
+        runImport(file.getName(), () -> PgnParser.parse(Files.readString(file.toPath())));
     }
 
     private void addImportedGames(List<GameSummary> imported, String source) {
@@ -306,22 +322,55 @@ public class HomePage extends JFrame {
                     "Import", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        games.addAll(imported);
-        importMessage = " (+" + imported.size() + " from " + source + ")";
-        refreshTable();
+        int added = appendNewGames(games, imported);
+        int duplicates = imported.size() - added;
+        importMessage = " (+" + added + " from " + source + ", " + duplicates + " duplicates skipped)";
     }
 
-    private void importFromLichess(String username) {
-        try {
-            List<GameSummary> imported = ImportLiChess.importGames(username);
-            addImportedGames(imported, "Lichess");
+    static int appendNewGames(List<GameSummary> games, List<GameSummary> imported) {
+        Set<String> seenKeys = new HashSet<>();
+        for (GameSummary game : games) {
+            seenKeys.add(LibraryStore.keyFor(game));
         }
-        catch (IOException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage());
+        int previousSize = games.size();
+        for (GameSummary game : imported) {
+            if (seenKeys.add(LibraryStore.keyFor(game))) {
+                games.add(game);
+            }
         }
-        catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-        }
+        return games.size() - previousSize;
+    }
+
+    private void runImport(String source, Callable<List<GameSummary>> loadGames) {
+        importButton.setEnabled(false);
+        status.setText(" Importing from " + source + "...");
+        new SwingWorker<List<GameSummary>, Void>() {
+            @Override
+            protected List<GameSummary> doInBackground() throws Exception {
+                return loadGames.call();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    addImportedGames(get(), source);
+                }
+                catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+                catch (ExecutionException ex) {
+                    showImportError(source + " — " + ex.getCause().getMessage());
+                }
+                finally {
+                    importButton.setEnabled(true);
+                    refreshTable();
+                }
+            }
+        }.execute();
+    }
+
+    private void showImportError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Import failed", JOptionPane.ERROR_MESSAGE);
     }
 
     private void showReviewGames() {
