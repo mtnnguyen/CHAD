@@ -60,7 +60,18 @@ public class HomePage extends JFrame {
         add(buildContent(), BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         add(status, BorderLayout.SOUTH);
-
+        // Restore saved games before displaying the table.
+        try {
+            games.addAll(gameStore.load());
+        } catch (IOException | IllegalArgumentException ex) {
+            importButton.setEnabled(false);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Could not load saved games.\n" + ex.getMessage(),
+                    "Load failed",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
         refreshTable();
     }
 
