@@ -1,6 +1,7 @@
 package view;
 
 import entity.GameSummary;
+import demo.OfflineDemo;
 import use_case.GameSearch;
 import use_case.ReviewFilter;
 import data_access.ImportLiChess;
@@ -265,7 +266,7 @@ public class HomePage extends JFrame {
     }
 
     private void showImportMenu() {
-        String[] options = {"Local PGN File", "Lichess", "Sample Games"};
+        String[] options = {"Local PGN File", "Lichess", "Sample Games", "Offline Demo"};
 
         int choice = JOptionPane.showOptionDialog(
                 this,
@@ -301,6 +302,9 @@ public class HomePage extends JFrame {
                     return PgnParser.parse(new String(sample.readAllBytes(), StandardCharsets.UTF_8));
                 }
             });
+        }
+        else if (choice == 3) {
+            runImport("offline demo (review username: Adam)", OfflineDemo::loadGames);
         }
     }
 

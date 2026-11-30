@@ -1,0 +1,52 @@
+[Event "Demo Blitz"]
+[Date "2026.11.01"]
+[White "Adam"]
+[Black "Bob"]
+[Result "1-0"]
+[TimeControl "180+2"]
+[WhiteRatingDiff "+8"]
+[BlackRatingDiff "-8"]
+
+1. e4 e5 2. Nf3 Nc6 1-0
+
+[Event "Demo Rapid"]
+[Date "2026.11.02"]
+[White "Alice"]
+[Black "Adam"]
+[Result "1-0"]
+[TimeControl "600+0"]
+[WhiteRatingDiff "+12"]
+[BlackRatingDiff "-12"]
+
+1. d4 d5 2. c4 e6 1-0
+
+[Event "Demo Rapid"]
+[Date "2026.11.03"]
+[White "Adam"]
+[Black "Charlie"]
+[Result "1/2-1/2"]
+[TimeControl "600+0"]
+[WhiteRatingDiff "0"]
+[BlackRatingDiff "0"]
+
+1. Nf3 Nf6 1/2-1/2
+
+[Event "Demo Blitz"]
+[Date "2026.11.04"]
+[White "Adam"]
+[Black "Diana"]
+[Result "0-1"]
+[TimeControl "180+2"]
+[WhiteRatingDiff "-5"]
+[BlackRatingDiff "+5"]
+
+1. e4 c5 0-1
+
+[Event "Demo Unfinished"]
+[Date "2026.11.05"]
+[White "Eve"]
+[Black "Adam"]
+[Result "*"]
+[TimeControl "600+0"]
+
+1. d4 Nf6 *
