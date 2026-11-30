@@ -18,6 +18,14 @@ public interface LibraryGateway {
 
     void setNote(GameSummary game, String note) throws IOException;
 
+    boolean isReviewed(GameSummary game);
+
+    String reviewFor(GameSummary game);
+
+    void setReviewed(GameSummary game, boolean reviewed) throws IOException;
+
+    void setReview(GameSummary game, String review) throws IOException;
+
     /** A message to show if the saved library could not be read. */
     String loadWarning();
 }

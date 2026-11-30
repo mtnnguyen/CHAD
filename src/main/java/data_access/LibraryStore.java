@@ -55,10 +55,12 @@ public final class LibraryStore implements LibraryGateway {
         return Boolean.parseBoolean(properties.getProperty(keyFor(game) + BOOKMARK_SUFFIX, "false"));
     }
 
+    @Override
     public boolean isReviewed(GameSummary game) {
         return Boolean.parseBoolean(properties.getProperty(keyFor(game) + REVIEWED_SUFFIX, "false"));
     }
 
+    @Override
     public String reviewFor(GameSummary game) {
         return properties.getProperty(keyFor(game) + REVIEW_SUFFIX, "");
     }
@@ -80,6 +82,7 @@ public final class LibraryStore implements LibraryGateway {
         save();
     }
 
+    @Override
     public void setReviewed(GameSummary game, boolean reviewed) throws IOException {
         String key = keyFor(game) + REVIEWED_SUFFIX;
         if (reviewed) {
@@ -91,6 +94,7 @@ public final class LibraryStore implements LibraryGateway {
         save();
     }
 
+    @Override
     public void setReview(GameSummary game, String review) throws IOException {
         String key = keyFor(game) + REVIEW_SUFFIX;
         String cleaned = review == null ? "" : review.strip();

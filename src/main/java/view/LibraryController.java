@@ -57,6 +57,22 @@ public final class LibraryController {
         library.setNote(game, note);
     }
 
+    public boolean isReviewed(GameSummary game) {
+        return library.isReviewed(game);
+    }
+
+    public String reviewFor(GameSummary game) {
+        return library.reviewFor(game);
+    }
+
+    public void setReviewed(GameSummary game, boolean reviewed) throws IOException {
+        library.setReviewed(game, reviewed);
+    }
+
+    public void setReview(GameSummary game, String review) throws IOException {
+        library.setReview(game, review);
+    }
+
     public String loadWarning() {
         return library.loadWarning();
     }
