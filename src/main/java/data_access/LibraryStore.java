@@ -137,7 +137,7 @@ public final class LibraryStore implements LibraryGateway {
      * Creates a stable ID for a game from its PGN.
      * Whitespace is normalised first so line-ending changes do not break the ID.
      */
-    private static String keyFor(GameSummary game) {
+    public static String keyFor(GameSummary game) {
         String normalisedPgn = game.pgn().replaceAll("\\s+", " ").strip();
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256")
