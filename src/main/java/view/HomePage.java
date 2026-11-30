@@ -1,5 +1,6 @@
 package view;
 
+import data_access.GameStore;
 import entity.GameSummary;
 import demo.OfflineDemo;
 import use_case.GameSearch;
@@ -7,6 +8,7 @@ import use_case.ReviewFilter;
 import data_access.ImportLiChess;
 import data_access.LibraryStore;
 import data_access.PgnParser;
+import data_access.GameStore;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -36,6 +38,7 @@ public class HomePage extends JFrame {
     private final JButton importButton = new JButton("Import Games");
     private final LibraryStore library = new LibraryStore();
     private final GameTableModel tableModel = new GameTableModel();
+    private final GameStore gameStore = new GameStore();
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final JLabel emptyLabel = new JLabel("Import a PGN file to see your games here.", SwingConstants.CENTER);
@@ -358,6 +361,15 @@ public class HomePage extends JFrame {
             protected void done() {
                 try {
                     addImportedGames(get(), source);
+                    try{gameStore.save(games);}
+                    catch (IOException ex){
+                        JOptionPane.showMessageDialog(
+                            HomePage.this,
+                            "Games were imported, but could not be saved.\n"
+                                    + ex.getMessage(),
+                            "Save failed",
+                            JOptionPane.ERROR_MESSAGE);
+                    }
                 }
                 catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
