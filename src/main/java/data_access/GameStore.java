@@ -6,15 +6,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Collectors;
 
 
 public class GameStore {
-    private final Path file = Path.of(
-            System.getProperty("user.home"),
-            ".chad",
-            "games.pgn"
-    );
+    private final Path file;
+
+    public GameStore() {
+        this(Path.of(System.getProperty("user.home"), ".chad", "games.pgn"));
+    }
+
+    public GameStore(Path file) {
+        this.file = file;
+    }
 
     public void save(List<GameSummary> games) throws IOException {
         StringBuilder pgn = new StringBuilder();
