@@ -112,4 +112,58 @@ class GameStoreTest {
         assertThrows(IOException.class, () -> new GameStore(file).load());
         assertTrue(Files.isDirectory(file));
     }
+
+    @Test
+    void partialWriteFailurePreservesPreviousLibraryAndCleansTemporaryFile() throws IOException {
+        Path file = directory.resolve("games.pgn");
+        List<GameSummary> original = sampleGames().subList(0, 1);
+        new GameStore(file).save(original);
+        String originalText = Files.readString(file);
+        GameStore failing = new GameStore(file, (destination, pgn) -> {
+            Files.writeString(destination, "partial write");
+            throw new IOException("Simulated disk failure");
+        });
+
+        assertThrows(IOException.class, () -> failing.save(sampleGames()));
+
+        assertEquals(originalText, Files.readString(file));
+        assertEquals(original, new GameStore(file).load());
+        try (var files = Files.list(directory)) {
+            assertEquals(List.of(file), files.toList());
+        }
+    }
+
+    @Test
+    void failedLoadAllowsNewLibraryToBeSavedAndPreservesOriginalInBackup() throws IOException {
+        Path file = directory.resolve("games.pgn");
+        String damaged = "Damaged library worth recovering";
+        Files.writeString(file, damaged);
+        GameStore store = new GameStore(file);
+        assertThrows(IllegalArgumentException.class, store::load);
+
+        store.save(sampleGames());
+        store.save(sampleGames());
+
+        assertEquals(sampleGames(), new GameStore(file).load());
+        try (var files = Files.list(directory)) {
+            List<Path> backups = files.filter(path -> path.getFileName().toString()
+                    .startsWith("games-recovery-")).toList();
+            assertEquals(1, backups.size());
+            assertEquals(damaged, Files.readString(backups.get(0)));
+        }
+    }
+
+    @Test
+    void failedReplacementPreservesExistingDestinationAndRemovesTemporaryFile() throws IOException {
+        Path file = Files.createDirectory(directory.resolve("games.pgn"));
+        Path existing = file.resolve("keep.txt");
+        Files.writeString(existing, "Keep me");
+
+        assertThrows(IOException.class, () -> new GameStore(file).save(sampleGames()));
+
+        assertEquals("Keep me", Files.readString(existing));
+        try (var files = Files.list(directory)) {
+            assertEquals(List.of(file), files.toList());
+        }
+    }
 }

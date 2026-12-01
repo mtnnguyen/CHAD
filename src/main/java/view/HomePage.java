@@ -2,10 +2,6 @@ package view;
 
 import data_access.GameStore;
 import entity.GameSummary;
-import demo.OfflineDemo;
-import use_case.GameSearch;
-import use_case.ReviewFilter;
-import data_access.ImportLiChess;
 import data_access.LibraryStore;
 import data_access.ImportLiChess;
 import data_access.PgnParser;
@@ -69,10 +65,12 @@ public class HomePage extends JFrame {
         try {
             games.addAll(gameStore.load());
         } catch (IOException | IllegalArgumentException ex) {
-            importButton.setEnabled(false);
             JOptionPane.showMessageDialog(
                     this,
-                    "Could not load saved games.\n" + ex.getMessage(),
+                    "Could not load saved games.\n" + ex.getMessage()
+                            + "\nYou can still import games. Before saving, CHAD will try to preserve"
+                            + "\nthe old library in a games-recovery-*.pgn file in the same folder."
+                            + "\nIf that fails, imported games will remain available for this session only.",
                     "Load failed",
                     JOptionPane.ERROR_MESSAGE
             );
