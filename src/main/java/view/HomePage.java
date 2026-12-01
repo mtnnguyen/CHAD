@@ -7,13 +7,12 @@ import use_case.GameSearch;
 import use_case.ReviewFilter;
 import data_access.ImportLiChess;
 import data_access.LibraryStore;
+import data_access.ImportLiChess;
 import data_access.PgnParser;
-import data_access.GameStore;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -29,14 +28,20 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
+import interface_adapter.PerformanceController;
+import interface_adapter.PerformancePresenter;
+import interface_adapter.PerformanceViewModel;
+import use_case.PerformanceCalculator;
+import use_case.PerformanceInteractor;
+
 public class HomePage extends JFrame {
 
     private static final String EMPTY_CARD = "empty";
     private static final String LIST_CARD = "list";
 
     private final List<GameSummary> games = new ArrayList<>();
+    private final LibraryController controller;
     private final JButton importButton = new JButton("Import Games");
-    private final LibraryStore library = new LibraryStore();
     private final GameTableModel tableModel = new GameTableModel();
     private final GameStore gameStore = new GameStore();
     private final CardLayout cards = new CardLayout();
@@ -45,12 +50,12 @@ public class HomePage extends JFrame {
     private final JLabel status = new JLabel(" No games imported");
     private final JTextField searchField = new JTextField(22);
     private final JCheckBox bookmarkedOnly = new JCheckBox("Bookmarked only");
-    private final String loadWarning = library.loadWarning();
     private JTable table;
     private String importMessage = "";
 
-    public HomePage() {
+    public HomePage(LibraryController controller) {
         super("Chess Game Analyzer");
+        this.controller = controller;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setLocationRelativeTo(null);
@@ -92,7 +97,23 @@ public class HomePage extends JFrame {
     private JComponent buildContent() {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
-        wrapper.add(buildToolbar(), BorderLayout.NORTH);
+        JPanel topControls = new JPanel();
+        topControls.setLayout(new BoxLayout(topControls, BoxLayout.Y_AXIS));
+
+        JComponent toolbar = buildToolbar();
+        toolbar.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton performanceButton = new JButton("Performance");
+        performanceButton.addActionListener(e -> showPerformanceDashboard());
+
+        JPanel performanceRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        performanceRow.add(performanceButton);
+        performanceRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        topControls.add(toolbar);
+        topControls.add(performanceRow);
+
+        wrapper.add(topControls, BorderLayout.NORTH);
 
         emptyLabel.setForeground(Color.GRAY);
         content.add(emptyLabel, EMPTY_CARD);
@@ -171,25 +192,20 @@ public class HomePage extends JFrame {
         noteButton.addActionListener(e -> editNote());
         toolbar.add(noteButton);
 
-        JButton reviewButton = new JButton("Review Games");
-        reviewButton.addActionListener(e -> showReviewGames());
-        toolbar.add(reviewButton);
+        toolbar.add(new ReviewGamesButton(this, games, controller));
+
+        JButton openingsButton = new JButton("Openings");
+        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games));
+        toolbar.add(openingsButton);
 
         return toolbar;
     }
 
     /** Builds and shows the rows that match the search and bookmark filter. */
     private void refreshTable() {
-        List<GameSummary> matchingGames = GameSearch.filter(games, searchField.getText());
-        List<GameRow> rows = new ArrayList<>();
-
-        for (GameSummary game : matchingGames) {
-            boolean bookmarked = library.isBookmarked(game);
-            if (bookmarkedOnly.isSelected() && !bookmarked) {
-                continue;
-            }
-            rows.add(new GameRow(game, bookmarked, library.noteFor(game)));
-        }
+        LibraryController.Snapshot snapshot =
+                controller.search(games, searchField.getText(), bookmarkedOnly.isSelected());
+        List<GameRow> rows = snapshot.rows();
 
         tableModel.setRows(rows);
 
@@ -203,18 +219,12 @@ public class HomePage extends JFrame {
             cards.show(content, LIST_CARD);
         }
 
-        int bookmarkCount = 0;
-        for (GameSummary game : games) {
-            if (library.isBookmarked(game)) {
-                bookmarkCount++;
-            }
-        }
-
-        String warning = loadWarning.isEmpty() ? "" : " | " + loadWarning;
+        String warning = controller.loadWarning();
+        warning = warning.isEmpty() ? "" : " | " + warning;
         status.setText(games.isEmpty()
                 ? " No games imported" + warning
                 : " " + rows.size() + " of " + games.size() + " game(s) shown | "
-                        + bookmarkCount + " bookmarked" + importMessage + warning);
+                        + snapshot.bookmarkedCount() + " bookmarked" + importMessage + warning);
     }
 
     private GameSummary selectedGame() {
@@ -234,7 +244,7 @@ public class HomePage extends JFrame {
         }
 
         try {
-            library.setBookmarked(game, !library.isBookmarked(game));
+            controller.toggleBookmark(game);
             refreshTable();
         }
         catch (IOException ex) {
@@ -250,7 +260,7 @@ public class HomePage extends JFrame {
             return;
         }
 
-        JTextArea area = new JTextArea(library.noteFor(game), 10, 48);
+        JTextArea area = new JTextArea(controller.noteFor(game), 10, 48);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         JScrollPane scroll = new JScrollPane(area);
@@ -264,7 +274,7 @@ public class HomePage extends JFrame {
 
         if (choice == JOptionPane.OK_OPTION) {
             try {
-                library.setNote(game, area.getText());
+                controller.saveNote(game, area.getText());
                 refreshTable();
             }
             catch (IOException ex) {
@@ -280,7 +290,7 @@ public class HomePage extends JFrame {
     }
 
     private void showImportMenu() {
-        String[] options = {"Local PGN File", "Lichess", "Sample Games", "Offline Demo"};
+        String[] options = {"Local PGN File", "Lichess", "Sample Games"};
 
         int choice = JOptionPane.showOptionDialog(
                 this,
@@ -316,9 +326,6 @@ public class HomePage extends JFrame {
                     return PgnParser.parse(new String(sample.readAllBytes(), StandardCharsets.UTF_8));
                 }
             });
-        }
-        else if (choice == 3) {
-            runImport("offline demo (review username: Adam)", OfflineDemo::loadGames);
         }
     }
 
@@ -400,67 +407,64 @@ public class HomePage extends JFrame {
         JOptionPane.showMessageDialog(this, message, "Import failed", JOptionPane.ERROR_MESSAGE);
     }
 
-    private void showReviewGames() {
-        if (games.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Import games first before reviewing.",
-                    "Review Games", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-
-        String username = JOptionPane.showInputDialog(
-                this,
-                "Enter username to review:",
-                "Review Games",
-                JOptionPane.QUESTION_MESSAGE);
-
-        if (username == null || username.isBlank()) {
-            return;
-        }
-
-        String trimmed = username.strip();
-        List<GameSummary> reviewGames = ReviewFilter.gamesToReview(games, trimmed);
-
-        if (reviewGames.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "No games with Elo lost found for \"" + trimmed + "\".",
-                    "Review Games",
-                    JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-
-        String[] columns = {"#", "Elo Lost", "White", "Black", "Result", "Date", "Event"};
-        DefaultTableModel reviewModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
+    private void showPerformanceDashboard() {
+            if (games.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Import games first to view your performance.",
+                        "Performance Dashboard",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
             }
-        };
 
-        for (int i = 0; i < reviewGames.size(); i++) {
-            GameSummary game = reviewGames.get(i);
-            int eloLost = Math.abs(ReviewFilter.ratingDiffFor(game, trimmed));
-            reviewModel.addRow(new Object[]{
-                    i + 1,
-                    eloLost,
-                    game.white(),
-                    game.black(),
-                    game.result(),
-                    game.date(),
-                    game.event()
-            });
+            String username = JOptionPane.showInputDialog(
+                    this,
+                    "Enter the username to analyze:",
+                    "Performance Dashboard",
+                    JOptionPane.QUESTION_MESSAGE
+            );
+
+            if (username == null || username.isBlank()) {
+                return;
+            }
+
+            PerformanceViewModel viewModel = new PerformanceViewModel();
+            PerformancePresenter presenter = new PerformancePresenter(viewModel);
+
+            PerformanceInteractor interactor = new PerformanceInteractor(
+                    new PerformanceCalculator(),
+                    presenter
+            );
+
+            PerformanceController controller =
+                    new PerformanceController(interactor);
+
+            PerformanceDashboardPanel dashboard =
+                    new PerformanceDashboardPanel(controller, viewModel);
+
+            try {
+                dashboard.setGames(games, username.strip());
+            }
+            catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not calculate performance statistics:\n" + ex.getMessage(),
+                        "Performance Dashboard",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            JDialog dialog = new JDialog(
+                    this,
+                    "CHAD - Performance Dashboard",
+                    true
+            );
+
+            dialog.setSize(1050, 580);
+            dialog.setLocationRelativeTo(this);
+            dialog.setContentPane(dashboard);
+            dialog.setVisible(true);
         }
-
-        JTable reviewTable = new JTable(reviewModel);
-        reviewTable.setRowHeight(26);
-        reviewTable.setFillsViewportHeight(true);
-        reviewTable.getColumnModel().getColumn(0).setMaxWidth(50);
-        reviewTable.getColumnModel().getColumn(1).setMaxWidth(80);
-
-        JDialog dialog = new JDialog(this, "Games to Review - " + trimmed, true);
-        dialog.setSize(800, 450);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout());
-        dialog.add(new JScrollPane(reviewTable), BorderLayout.CENTER);
-        dialog.setVisible(true);
-    }
 }

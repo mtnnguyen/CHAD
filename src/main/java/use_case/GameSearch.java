@@ -23,17 +23,29 @@ public final class GameSearch {
             return List.copyOf(games);
         }
 
-        String needle = query.strip().toLowerCase(Locale.ROOT);
+        String needle = normalise(query);
         List<GameSummary> matches = new ArrayList<>();
         for (GameSummary game : games) {
-            if (matches(game, needle)) {
+            if (matchesNeedle(game, needle)) {
                 matches.add(game);
             }
         }
         return matches;
     }
 
-    private static boolean matches(GameSummary game, String needle) {
+    /** Returns true if the game matches the query. A blank query matches every game. */
+    public static boolean matches(GameSummary game, String query) {
+        if (query == null || query.isBlank()) {
+            return true;
+        }
+        return matchesNeedle(game, normalise(query));
+    }
+
+    private static String normalise(String query) {
+        return query.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean matchesNeedle(GameSummary game, String needle) {
         return contains(game.white(), needle)
                 || contains(game.black(), needle)
                 || contains(game.event(), needle)

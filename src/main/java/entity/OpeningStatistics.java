@@ -42,4 +42,9 @@ public class OpeningStatistics {
 
         return (double) wins / getTotalGames() * 100;
     }
+
+    public static final int SMALL_SAMPLE_THRESHOLD = 5;
+    public boolean isSmallSample() {
+        return getTotalGames() < SMALL_SAMPLE_THRESHOLD;
+    }
 }
