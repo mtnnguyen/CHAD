@@ -9,7 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 
-public class GameStore {
+public class GameStore implements use_case.GameRepository {
     private final Path file;
     private boolean backupBeforeSave;
     private final PgnWriter writer;
