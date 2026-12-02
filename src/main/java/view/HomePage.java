@@ -1,10 +1,8 @@
 package view;
 
-import data_access.GameStore;
 import entity.GameSummary;
-import data_access.LibraryStore;
-import data_access.ImportLiChess;
-import data_access.PgnParser;
+import interface_adapter.ImportController;
+import interface_adapter.ImportViewModel;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -14,13 +12,11 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+
 import java.util.ArrayList;
-import java.util.HashSet;
+
 import java.util.List;
-import java.util.Set;
+
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
@@ -39,7 +35,7 @@ public class HomePage extends JFrame {
     private final LibraryController controller;
     private final JButton importButton = new JButton("Import Games");
     private final GameTableModel tableModel = new GameTableModel();
-    private final GameStore gameStore = new GameStore();
+    private final ImportController importController;
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final JLabel emptyLabel = new JLabel("Import a PGN file to see your games here.", SwingConstants.CENTER);
@@ -49,9 +45,10 @@ public class HomePage extends JFrame {
     private JTable table;
     private String importMessage = "";
 
-    public HomePage(LibraryController controller) {
+    public HomePage(LibraryController controller, ImportController importController) {
         super("Chess Game Analyzer");
         this.controller = controller;
+        this.importController = importController;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setLocationRelativeTo(null);
@@ -63,7 +60,7 @@ public class HomePage extends JFrame {
         add(status, BorderLayout.SOUTH);
         // Restore saved games before displaying the table.
         try {
-            games.addAll(gameStore.load());
+            games.addAll(importController.loadSavedGames());
         } catch (IOException | IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -196,6 +193,8 @@ public class HomePage extends JFrame {
         openingsButton.addActionListener(e -> OpeningsPanel.open(this, games));
         toolbar.add(openingsButton);
 
+//        JButton deleteButton = new JButton("delete");
+
         return toolbar;
     }
 
@@ -313,17 +312,12 @@ public class HomePage extends JFrame {
                 showImportError("Enter a Lichess username.");
                 return;
             }
-            runImport("Lichess", () -> ImportLiChess.importGames(username));
+            List<GameSummary> snapshot = List.copyOf(games);
+            runImport("Lichess", () -> importController.importLichess(username, snapshot));
         }
         else if (choice == 2) {
-            runImport("sample games", () -> {
-                try (InputStream sample = HomePage.class.getResourceAsStream("/sample-games.pgn")) {
-                    if (sample == null) {
-                        throw new IOException("The bundled sample PGN is missing.");
-                    }
-                    return PgnParser.parse(new String(sample.readAllBytes(), StandardCharsets.UTF_8));
-                }
-            });
+            List<GameSummary> snapshot = List.copyOf(games);
+            runImport("sample games", () -> importController.importSample(snapshot));
         }
     }
 
@@ -336,55 +330,31 @@ public class HomePage extends JFrame {
         }
 
         File file = chooser.getSelectedFile();
-        runImport(file.getName(), () -> PgnParser.parse(Files.readString(file.toPath())));
+        List<GameSummary> snapshot = List.copyOf(games);
+        runImport(file.getName(), () -> importController.importFile(file.getPath(), file.getName(), snapshot));
     }
 
-    private void addImportedGames(List<GameSummary> imported, String source) {
-        if (imported.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "No games found in " + source,
-                    "Import", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        int added = appendNewGames(games, imported);
-        int duplicates = imported.size() - added;
-        importMessage = " (+" + added + " from " + source + ", " + duplicates + " duplicates skipped)";
-    }
-
-    static int appendNewGames(List<GameSummary> games, List<GameSummary> imported) {
-        Set<String> seenKeys = new HashSet<>();
-        for (GameSummary game : games) {
-            seenKeys.add(LibraryStore.keyFor(game));
-        }
-        int previousSize = games.size();
-        for (GameSummary game : imported) {
-            if (seenKeys.add(LibraryStore.keyFor(game))) {
-                games.add(game);
-            }
-        }
-        return games.size() - previousSize;
-    }
-
-    private void runImport(String source, Callable<List<GameSummary>> loadGames) {
+    private void runImport(String source, Callable<ImportViewModel> importGames) {
         importButton.setEnabled(false);
         status.setText(" Importing from " + source + "...");
-        new SwingWorker<List<GameSummary>, Void>() {
+        new SwingWorker<ImportViewModel, Void>() {
             @Override
-            protected List<GameSummary> doInBackground() throws Exception {
-                return loadGames.call();
+            protected ImportViewModel doInBackground() throws Exception {
+                return importGames.call();
             }
 
             @Override
             protected void done() {
                 try {
-                    addImportedGames(get(), source);
-                    try{gameStore.save(games);}
-                    catch (IOException ex){
-                        JOptionPane.showMessageDialog(
-                            HomePage.this,
-                            "Games were imported, but could not be saved.\n"
-                                    + ex.getMessage(),
-                            "Save failed",
-                            JOptionPane.ERROR_MESSAGE);
+                    ImportViewModel result = get();
+                    games.clear();
+                    games.addAll(result.games());
+                    if (!result.status().isEmpty()) {
+                        importMessage = result.status();
+                    }
+                    if (!result.message().isEmpty()) {
+                        JOptionPane.showMessageDialog(HomePage.this, result.message(), result.title(),
+                                result.error() ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
                     }
                 }
                 catch (InterruptedException ex) {
