@@ -1,6 +1,11 @@
 package app;
 
 import data_access.LibraryStore;
+import data_access.GameStore;
+import data_access.GameImportSource;
+import interface_adapter.ImportController;
+import interface_adapter.ImportPresenter;
+import use_case.ImportInteractor;
 import view.HomePage;
 import view.LibraryController;
 
@@ -10,7 +15,9 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             LibraryController library = new LibraryController(new LibraryStore());
-            new HomePage(library).setVisible(true);
+            ImportController imports = new ImportController(
+                    new ImportInteractor(new GameImportSource(), new GameStore()), new ImportPresenter());
+            new HomePage(library, imports).setVisible(true);
         });
     }
 }

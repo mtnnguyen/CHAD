@@ -26,6 +26,13 @@ test {
     useJUnitPlatform()
 }
 
+tasks.register('offlineDemo', JavaExec) {
+    group = 'application'
+    description = 'Runs bundled sample games without accessing Lichess.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'demo.OfflineDemo'
+}
+
 checkstyle {
     toolVersion = '10.12.4'
     configFile = file('config/checkstyle/checkstyle.xml')
