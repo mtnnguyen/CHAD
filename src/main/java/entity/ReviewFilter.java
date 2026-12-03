@@ -1,25 +1,23 @@
-package use_case;
-
-import entity.GameSummary;
+package entity;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * Filters and inspects games for review using rating diff data
+ * Filters and inspects games for review using rating diff data.
  */
 public final class ReviewFilter {
 
     private ReviewFilter() {
     }
 
-    /** Returns the WhiteRatingDiff for the game */
+    /** Returns the WhiteRatingDiff for the game. */
     public static Integer whiteRatingDiff(GameSummary game) {
         return game.whiteRatingDiff();
     }
 
-    /** Returns the BlackRatingDiff for the game */
+    /** Returns the BlackRatingDiff for the game. */
     public static Integer blackRatingDiff(GameSummary game) {
         return game.blackRatingDiff();
     }
