@@ -12,6 +12,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 
 import entity.GameSummary;
 import interface_adapter.OpeningRow;
@@ -40,17 +42,46 @@ public class OpeningsPanel extends JPanel {
         this.controller = controller;
         this.viewModel = viewModel;
 
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        setLayout(new BorderLayout(0, 20));
+        setBackground(UITheme.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(28, 30, 28, 30));
+        JPanel header = new JPanel();
+        header.setOpaque(false);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+
+        JLabel eyebrow = new JLabel("CHAD  /  ANALYTICS");
+        eyebrow.setFont(UITheme.LABEL);
+        eyebrow.setForeground(UITheme.TEXT_MUTED);
+
+        JLabel title = UITheme.createTitle("Opening Analysis");
+
+        JLabel subtitle = UITheme.createMutedLabel(
+                "Explore your chess openings and performance"
+        );
+
+        header.add(eyebrow);
+        header.add(Box.createVerticalStrut(8));
+        header.add(title);
+        header.add(Box.createVerticalStrut(6));
+        header.add(subtitle);
+
+        add(header, BorderLayout.NORTH);
 
         JTable table = new JTable(tableModel);
-        table.setRowHeight(26);
+        UITheme.styleTable(table);
         table.setAutoCreateRowSorter(true);
         table.setFillsViewportHeight(true);
         table.getColumnModel().getColumn(0).setPreferredWidth(220);
         table.getColumnModel().getColumn(6).setPreferredWidth(220);
 
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JScrollPane scrollPane = new JScrollPane(table);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getViewport().setBackground(UITheme.TABLE_BACKGROUND);
+
+        add(scrollPane, BorderLayout.CENTER);
+
+        messageLabel.setFont(UITheme.BODY);
+        messageLabel.setForeground(UITheme.TEXT_MUTED);
         add(messageLabel, BorderLayout.SOUTH);
 
         viewModel.addPropertyChangeListener(event -> refresh());
