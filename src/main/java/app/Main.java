@@ -5,9 +5,9 @@ import data_access.GameStore;
 import data_access.GameImportSource;
 import interface_adapter.ImportController;
 import interface_adapter.ImportPresenter;
+import interface_adapter.LibraryController;
 import use_case.ImportInteractor;
 import view.HomePage;
-import view.LibraryController;
 
 import javax.swing.SwingUtilities;
 

@@ -1,4 +1,4 @@
-package view;
+package interface_adapter;
 
 import entity.GameSummary;
 import use_case.GameSearch;

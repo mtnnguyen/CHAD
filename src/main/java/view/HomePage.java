@@ -1,8 +1,10 @@
 package view;
 
 import entity.GameSummary;
+import interface_adapter.GameRow;
 import interface_adapter.ImportController;
 import interface_adapter.ImportViewModel;
+import interface_adapter.LibraryController;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
