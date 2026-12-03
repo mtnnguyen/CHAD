@@ -22,6 +22,11 @@ public class ReviewGamesInteractor implements ReviewGamesInputBoundary {
     }
 
     @Override
+    public List<String> availablePlayers(List<GameSummary> games) {
+        return ReviewFilter.availablePlayers(games);
+    }
+
+    @Override
     public void execute(ReviewGamesRequestModel request) {
         String trimmed = request.username() == null ? "" : request.username().strip();
         List<GameSummary> allReviewGames = ReviewFilter.gamesToReview(request.games(), trimmed);

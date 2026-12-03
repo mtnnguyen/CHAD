@@ -40,6 +40,11 @@ class ReviewGamesControllerTest {
         String lastReviewText;
 
         @Override
+        public List<String> availablePlayers(List<GameSummary> games) {
+            return List.of("Alice", "Bob");
+        }
+
+        @Override
         public void execute(ReviewGamesRequestModel request) {
             this.lastRequest = request;
         }

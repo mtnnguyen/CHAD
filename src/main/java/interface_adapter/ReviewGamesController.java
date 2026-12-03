@@ -15,6 +15,10 @@ public class ReviewGamesController {
         this.interactor = interactor;
     }
 
+    public List<String> availablePlayers(List<GameSummary> games) {
+        return interactor.availablePlayers(games);
+    }
+
     public void load(List<GameSummary> games, String username, boolean unreviewedOnly) {
         interactor.execute(new ReviewGamesRequestModel(games, username, unreviewedOnly));
     }

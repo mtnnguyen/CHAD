@@ -3,6 +3,9 @@ package entity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Filters and inspects games for review using rating diff data.
@@ -59,5 +62,29 @@ public final class ReviewFilter {
 
         losses.sort(Comparator.comparingInt(game -> ratingDiffFor(game, trimmed)));
         return losses;
+    }
+
+    /**
+     * Returns all distinct player names found in the given games (ignoring blank or "?" placeholders),
+     * deduplicated case-insensitively and sorted alphabetically.
+     */
+    public static List<String> availablePlayers(List<GameSummary> games) {
+        Map<String, String> players = new TreeMap<>();
+        for (GameSummary game : games) {
+            addPlayer(players, game.white());
+            addPlayer(players, game.black());
+        }
+        return List.copyOf(players.values());
+    }
+
+    private static void addPlayer(Map<String, String> players, String name) {
+        if (name == null) {
+            return;
+        }
+        String trimmed = name.strip();
+        if (trimmed.isEmpty() || "?".equals(trimmed)) {
+            return;
+        }
+        players.putIfAbsent(trimmed.toLowerCase(Locale.ROOT), trimmed);
     }
 }

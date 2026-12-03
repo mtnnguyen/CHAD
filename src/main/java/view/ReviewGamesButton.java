@@ -45,17 +45,27 @@ public class ReviewGamesButton extends JButton {
             return;
         }
 
-        String username = JOptionPane.showInputDialog(
-                owner,
-                "Enter username to review:",
-                "Review Games",
-                JOptionPane.QUESTION_MESSAGE);
-
-        if (username == null || username.isBlank()) {
+        List<String> players = reviewController.availablePlayers(games);
+        if (players.isEmpty()) {
+            JOptionPane.showMessageDialog(owner, "No players found in the imported games.",
+                    "Review Games", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
-        String trimmed = username.strip();
+        Object selected = JOptionPane.showInputDialog(
+                owner,
+                "Select a player to review:",
+                "Review Games",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                players.toArray(String[]::new),
+                players.get(0));
+
+        if (selected == null) {
+            return;
+        }
+
+        String trimmed = selected.toString().strip();
         reviewController.load(games, trimmed, false);
 
         if (viewModel.getTotalGames() == 0) {

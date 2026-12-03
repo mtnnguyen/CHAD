@@ -101,4 +101,14 @@ class ReviewFilterTest {
 
         assertTrue(ReviewFilter.gamesToReview(games, "Alice").isEmpty());
     }
+
+    @Test
+    void availablePlayersReturnsSortedDistinctNamesIgnoringPlaceholders() {
+        List<GameSummary> games = List.of(
+                game("Charlie", "Alice", "1-0", 8, -8),
+                game("alice", "Bob", "0-1", -5, 5),
+                game("?", "   ", "*", null, null));
+
+        assertEquals(List.of("Alice", "Bob", "Charlie"), ReviewFilter.availablePlayers(games));
+    }
 }
