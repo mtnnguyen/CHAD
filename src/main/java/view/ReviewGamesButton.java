@@ -1,14 +1,14 @@
 package view;
 
 import entity.GameSummary;
-import interface_adapter.LibraryController;
-import use_case.ReviewFilter;
+import interface_adapter.ReviewGameRow;
+import interface_adapter.ReviewGamesController;
+import interface_adapter.ReviewGamesViewModel;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.io.IOException;
-import java.util.ArrayList;
+import java.beans.PropertyChangeListener;
 import java.util.List;
 
 /**
@@ -22,13 +22,19 @@ public class ReviewGamesButton extends JButton {
 
     private final Frame owner;
     private final List<GameSummary> games;
-    private final LibraryController library;
+    private final ReviewGamesController reviewController;
+    private final ReviewGamesViewModel viewModel;
 
-    public ReviewGamesButton(Frame owner, List<GameSummary> games, LibraryController library) {
+    public ReviewGamesButton(
+            Frame owner,
+            List<GameSummary> games,
+            ReviewGamesController reviewController,
+            ReviewGamesViewModel viewModel) {
         super("Review Games");
         this.owner = owner;
         this.games = games;
-        this.library = library;
+        this.reviewController = reviewController;
+        this.viewModel = viewModel;
         addActionListener(e -> showReviewGames());
     }
 
@@ -50,17 +56,16 @@ public class ReviewGamesButton extends JButton {
         }
 
         String trimmed = username.strip();
-        List<GameSummary> reviewGames = ReviewFilter.gamesToReview(games, trimmed);
+        reviewController.load(games, trimmed, false);
 
-        if (reviewGames.isEmpty()) {
+        if (viewModel.getTotalGames() == 0) {
             JOptionPane.showMessageDialog(owner,
-                    "No games with Elo lost found for \"" + trimmed + "\".",
+                    viewModel.getMessage(),
                     "Review Games",
                     JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
-        List<GameSummary> displayedGames = new ArrayList<>();
         JToggleButton unreviewedOnlyButton = new JToggleButton("Unreviewed only");
 
         String[] columns = {"#", "Reviewed", "Elo Lost", "White", "Black", "Result", "Date", "Event", "Review"};
@@ -83,38 +88,43 @@ public class ReviewGamesButton extends JButton {
 
             @Override
             public void setValueAt(Object aValue, int row, int column) {
+                List<ReviewGameRow> currentRows = viewModel.getRows();
+                if (row < 0 || row >= currentRows.size()) {
+                    return;
+                }
+                GameSummary game = currentRows.get(row).game();
+                boolean unreviewedOnly = unreviewedOnlyButton.isSelected();
+
                 if (column == REVIEWED_COLUMN && aValue instanceof Boolean reviewed) {
-                    GameSummary game = displayedGames.get(row);
-                    try {
-                        library.setReviewed(game, reviewed);
-                        super.setValueAt(reviewed, row, column);
-                        if (unreviewedOnlyButton.isSelected() && reviewed) {
-                            SwingUtilities.invokeLater(() -> populateRows(
-                                    this, reviewGames, displayedGames, trimmed, true));
-                        }
-                    }
-                    catch (IOException ex) {
-                        showSaveError(ex);
-                    }
+                    SwingUtilities.invokeLater(() -> reviewController.setReviewed(
+                            game, reviewed, games, trimmed, unreviewedOnly));
                 }
                 else if (column == REVIEW_COLUMN) {
-                    GameSummary game = displayedGames.get(row);
-                    String text = aValue == null ? "" : aValue.toString().strip();
-                    try {
-                        library.setReview(game, text);
-                        super.setValueAt(text, row, column);
-                    }
-                    catch (IOException ex) {
-                        showSaveError(ex);
-                    }
+                    String text = aValue == null ? "" : aValue.toString();
+                    SwingUtilities.invokeLater(() -> reviewController.setReview(
+                            game, text, games, trimmed, unreviewedOnly));
                 }
             }
         };
 
-        populateRows(reviewModel, reviewGames, displayedGames, trimmed, false);
+        renderRows(reviewModel, viewModel.getRows());
 
-        unreviewedOnlyButton.addActionListener(e -> populateRows(
-                reviewModel, reviewGames, displayedGames, trimmed, unreviewedOnlyButton.isSelected()));
+        PropertyChangeListener listener = evt -> {
+            if (ReviewGamesViewModel.PROPERTY.equals(evt.getPropertyName())) {
+                renderRows(reviewModel, viewModel.getRows());
+            }
+            else if (ReviewGamesViewModel.ERROR_PROPERTY.equals(evt.getPropertyName())) {
+                JOptionPane.showMessageDialog(owner,
+                        viewModel.getErrorMessage(),
+                        "Save failed",
+                        JOptionPane.ERROR_MESSAGE);
+                renderRows(reviewModel, viewModel.getRows());
+            }
+        };
+        viewModel.addPropertyChangeListener(listener);
+
+        unreviewedOnlyButton.addActionListener(e ->
+                reviewController.load(games, trimmed, unreviewedOnlyButton.isSelected()));
 
         JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
         topBar.add(unreviewedOnlyButton);
@@ -138,42 +148,28 @@ public class ReviewGamesButton extends JButton {
         dialog.setLayout(new BorderLayout());
         dialog.add(topBar, BorderLayout.NORTH);
         dialog.add(new JScrollPane(reviewTable), BorderLayout.CENTER);
-        dialog.setVisible(true);
-    }
-
-    private void populateRows(
-            DefaultTableModel model,
-            List<GameSummary> allReviewGames,
-            List<GameSummary> displayedGames,
-            String username,
-            boolean unreviewedOnly) {
-        model.setRowCount(0);
-        displayedGames.clear();
-
-        for (GameSummary game : allReviewGames) {
-            boolean reviewed = library.isReviewed(game);
-            if (unreviewedOnly && reviewed) {
-                continue;
-            }
-            displayedGames.add(game);
-            int eloLost = Math.abs(ReviewFilter.ratingDiffFor(game, username));
-            model.addRow(new Object[]{
-                    displayedGames.size(),
-                    reviewed,
-                    eloLost,
-                    game.white(),
-                    game.black(),
-                    game.result(),
-                    game.date(),
-                    game.event(),
-                    library.reviewFor(game)
-            });
+        try {
+            dialog.setVisible(true);
+        }
+        finally {
+            viewModel.removePropertyChangeListener(listener);
         }
     }
 
-    private void showSaveError(IOException ex) {
-        JOptionPane.showMessageDialog(owner,
-                "Could not save your library:\n" + ex.getMessage(),
-                "Save failed", JOptionPane.ERROR_MESSAGE);
+    private static void renderRows(DefaultTableModel model, List<ReviewGameRow> rows) {
+        model.setRowCount(0);
+        for (ReviewGameRow row : rows) {
+            model.addRow(new Object[]{
+                    row.index(),
+                    row.reviewed(),
+                    row.eloLost(),
+                    row.white(),
+                    row.black(),
+                    row.result(),
+                    row.date(),
+                    row.event(),
+                    row.review()
+            });
+        }
     }
 }

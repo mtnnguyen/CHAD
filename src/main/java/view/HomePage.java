@@ -12,6 +12,8 @@ import interface_adapter.OpeningsViewModel;
 import interface_adapter.PerformanceController;
 import interface_adapter.PerformancePresenter;
 import interface_adapter.PerformanceViewModel;
+import interface_adapter.ReviewGamesController;
+import interface_adapter.ReviewGamesViewModel;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -44,6 +46,8 @@ public class HomePage extends JFrame {
     private final ImportController importController;
     private final OpeningsController openingsController;
     private final OpeningsViewModel openingsViewModel;
+    private final ReviewGamesController reviewGamesController;
+    private final ReviewGamesViewModel reviewGamesViewModel;
     private final DeleteController deleteController;
     private final JButton deleteButton = new JButton("Delete Selected");
     private final JButton selectAllButton = new JButton("Select All");
@@ -59,13 +63,16 @@ public class HomePage extends JFrame {
 
     public HomePage(LibraryController controller, ImportController importController,
                     DeleteController deleteController,
-                    OpeningsController openingsController, OpeningsViewModel openingsViewModel) {
+                    OpeningsController openingsController, OpeningsViewModel openingsViewModel,
+                    ReviewGamesController reviewGamesController, ReviewGamesViewModel reviewGamesViewModel) {
         super("Chess Game Analyzer");
         this.controller = controller;
         this.importController = importController;
         this.deleteController = deleteController;
         this.openingsController = openingsController;
         this.openingsViewModel = openingsViewModel;
+        this.reviewGamesController = reviewGamesController;
+        this.reviewGamesViewModel = reviewGamesViewModel;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setMinimumSize(new Dimension(900, 500));
@@ -213,7 +220,7 @@ public class HomePage extends JFrame {
         noteButton.addActionListener(e -> editNote());
         actions.add(noteButton);
 
-        analysis.add(new ReviewGamesButton(this, games, controller));
+        analysis.add(new ReviewGamesButton(this, games, reviewGamesController, reviewGamesViewModel));
 
         JButton openingsButton = new JButton("Openings");
         openingsButton.addActionListener(
