@@ -1,21 +1,21 @@
 package app;
 
-import data_access.LibraryStore;
-import data_access.GameStore;
 import data_access.GameImportSource;
+import data_access.GameStore;
+import data_access.LibraryStore;
+import interface_adapter.DeleteController;
+import interface_adapter.DeletePresenter;
 import interface_adapter.ImportController;
 import interface_adapter.ImportPresenter;
+import interface_adapter.LibraryController;
 import interface_adapter.OpeningsController;
 import interface_adapter.OpeningsPresenter;
 import interface_adapter.OpeningsViewModel;
+import use_case.DeleteInteractor;
 import use_case.ImportInteractor;
 import use_case.OpeningResultMapper;
 import use_case.OpeningsInteractor;
-import use_case.DeleteInteractor;
-import interface_adapter.DeleteController;
-import interface_adapter.DeletePresenter;
 import view.HomePage;
-import view.LibraryController;
 
 import javax.swing.SwingUtilities;
 
