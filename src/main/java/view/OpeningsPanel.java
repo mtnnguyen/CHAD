@@ -2,6 +2,7 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.beans.PropertyChangeListener;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -18,10 +19,7 @@ import javax.swing.BoxLayout;
 import entity.GameSummary;
 import interface_adapter.OpeningRow;
 import interface_adapter.OpeningsController;
-import interface_adapter.OpeningsPresenter;
 import interface_adapter.OpeningsViewModel;
-import use_case.OpeningResultMapper;
-import use_case.OpeningsInteractor;
 
 /** Shows how the user does in each opening: games, wins/draws/losses, win rate and honest notes. */
 public class OpeningsPanel extends JPanel {
@@ -37,6 +35,7 @@ public class OpeningsPanel extends JPanel {
         }
     };
     private final JLabel messageLabel = new JLabel(" ");
+    private final PropertyChangeListener listener = event -> refresh();
 
     public OpeningsPanel(OpeningsController controller, OpeningsViewModel viewModel) {
         this.controller = controller;
@@ -84,7 +83,11 @@ public class OpeningsPanel extends JPanel {
         messageLabel.setForeground(UITheme.TEXT_MUTED);
         add(messageLabel, BorderLayout.SOUTH);
 
-        viewModel.addPropertyChangeListener(event -> refresh());
+        viewModel.addPropertyChangeListener(listener);
+    }
+
+    public void detach() {
+        viewModel.removePropertyChangeListener(listener);
     }
 
     /** Runs the use case for these games and this player; the table updates through the view model. */
@@ -105,7 +108,8 @@ public class OpeningsPanel extends JPanel {
      * Asks for a username, then opens the openings table in a dialog. Called from the "Openings"
      * button in HomePage.
      */
-    public static void open(Component parent, List<GameSummary> games) {
+    public static void open(Component parent, List<GameSummary> games,
+                            OpeningsController controller, OpeningsViewModel viewModel) {
         if (games.isEmpty()) {
             JOptionPane.showMessageDialog(parent, "Import games first to see your openings.",
                     "Openings", JOptionPane.INFORMATION_MESSAGE);
@@ -118,9 +122,6 @@ public class OpeningsPanel extends JPanel {
             return;
         }
 
-        OpeningsViewModel viewModel = new OpeningsViewModel();
-        OpeningsController controller = new OpeningsController(
-                new OpeningsInteractor(new OpeningResultMapper(), new OpeningsPresenter(viewModel)));
         OpeningsPanel panel = new OpeningsPanel(controller, viewModel);
         panel.analyze(games, username.strip());
 
@@ -130,5 +131,6 @@ public class OpeningsPanel extends JPanel {
         dialog.setSize(900, 500);
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
+        panel.detach();
     }
 }

@@ -2,6 +2,7 @@
 package view;
 
 import entity.GameSummary;
+import interface_adapter.LibraryController;
 import use_case.ReviewFilter;
 
 import javax.swing.*;

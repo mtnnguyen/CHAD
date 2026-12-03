@@ -1,7 +1,17 @@
 package view;
 
 import entity.GameSummary;
-import interface_adapter.*;
+import interface_adapter.DeleteController;
+import interface_adapter.DeleteViewModel;
+import interface_adapter.GameRow;
+import interface_adapter.ImportController;
+import interface_adapter.ImportViewModel;
+import interface_adapter.LibraryController;
+import interface_adapter.OpeningsController;
+import interface_adapter.OpeningsViewModel;
+import interface_adapter.PerformanceController;
+import interface_adapter.PerformancePresenter;
+import interface_adapter.PerformanceViewModel;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -34,6 +44,8 @@ public class HomePage extends JFrame {
     private final JButton importButton = new JButton("Import Games");
     private final GameTableModel tableModel = new GameTableModel();
     private final ImportController importController;
+    private final OpeningsController openingsController;
+    private final OpeningsViewModel openingsViewModel;
     private final DeleteController deleteController;
     private final JButton deleteButton = new JButton("Delete Selected");
     private final JButton selectAllButton = new JButton("Select All");
@@ -48,11 +60,14 @@ public class HomePage extends JFrame {
     private String importMessage = "";
 
     public HomePage(LibraryController controller, ImportController importController,
-                    DeleteController deleteController) {
+                    DeleteController deleteController,
+                    OpeningsController openingsController, OpeningsViewModel openingsViewModel) {
         super("Chess Game Analyzer");
         this.controller = controller;
         this.importController = importController;
         this.deleteController = deleteController;
+        this.openingsController = openingsController;
+        this.openingsViewModel = openingsViewModel;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setMinimumSize(new Dimension(900, 500));
@@ -236,7 +251,8 @@ public class HomePage extends JFrame {
         analysis.add(new ReviewGamesButton(this, games, controller));
 
         JButton openingsButton = new JButton("Openings");
-        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games));
+        openingsButton.addActionListener(
+                e -> OpeningsPanel.open(this, games, openingsController, openingsViewModel));
         analysis.add(openingsButton);
 
         JButton performanceButton = new JButton("Performance");
@@ -311,7 +327,7 @@ public class HomePage extends JFrame {
         status.setText(games.isEmpty()
                 ? " No games imported" + warning
                 : " " + rows.size() + " of " + games.size() + " game(s) shown | "
-                + snapshot.bookmarkedCount() + " bookmarked" + importMessage + warning);
+                        + snapshot.bookmarkedCount() + " bookmarked" + importMessage + warning);
     }
 
     private GameSummary selectedGame() {
@@ -533,149 +549,63 @@ public class HomePage extends JFrame {
     }
 
     private void showPerformanceDashboard() {
-        if (games.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Import games first to view your performance.",
-                    "Performance Dashboard",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            return;
-        }
-
-        String username = JOptionPane.showInputDialog(
-                this,
-                "Enter the username to analyze:",
-                "Performance Dashboard",
-                JOptionPane.QUESTION_MESSAGE
-        );
-
-        if (username == null || username.isBlank()) {
-            return;
-        }
-
-        PerformanceViewModel viewModel = new PerformanceViewModel();
-        PerformancePresenter presenter = new PerformancePresenter(viewModel);
-
-        PerformanceInteractor interactor = new PerformanceInteractor(
-                new PerformanceCalculator(),
-                presenter
-        );
-
-        PerformanceController controller =
-                new PerformanceController(interactor);
-
-        PerformanceDashboardPanel dashboard =
-                new PerformanceDashboardPanel(controller, viewModel);
-
-        try {
-            dashboard.setGames(games, username.strip());
-        }
-        catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Could not calculate performance statistics:\n" + ex.getMessage(),
-                    "Performance Dashboard",
-                    JOptionPane.ERROR_MESSAGE
-            );
-            return;
-        }
-
-        JDialog dialog = new JDialog(
-                this,
-                "CHAD - Performance Dashboard",
-                true
-        );
-
-        dialog.setSize(1050, 580);
-        dialog.setLocationRelativeTo(this);
-        dialog.setContentPane(dashboard);
-        dialog.setVisible(true);
-    }
-
-    /**
-     * A FlowLayout that includes wrapped rows in its preferred height.
-     * The standard FlowLayout wraps components when laying them out, but its
-     * preferred size only accounts for a single row. That can let the next
-     * component overlap buttons on a wrapped row.
-     */
-    private static final class WrapLayout extends FlowLayout {
-        private WrapLayout(int alignment, int hgap, int vgap) {
-            super(alignment, hgap, vgap);
-        }
-
-        @Override
-        public Dimension preferredLayoutSize(Container target) {
-            return layoutSize(target, true);
-        }
-
-        @Override
-        public Dimension minimumLayoutSize(Container target) {
-            Dimension size = layoutSize(target, false);
-            size.width -= getHgap() + 1;
-            return size;
-        }
-
-        private Dimension layoutSize(Container target, boolean preferred) {
-            synchronized (target.getTreeLock()) {
-                int targetWidth = target.getWidth();
-                if (targetWidth <= 0) {
-                    Container ancestor = target.getParent();
-                    while (ancestor != null && ancestor.getWidth() <= 0) {
-                        ancestor = ancestor.getParent();
-                    }
-                    if (ancestor == null) {
-                        targetWidth = Integer.MAX_VALUE;
-                    }
-                    else {
-                        Insets ancestorInsets = ancestor.getInsets();
-                        targetWidth = ancestor.getWidth()
-                                - ancestorInsets.left - ancestorInsets.right;
-                    }
-                }
-
-                Insets insets = target.getInsets();
-                int hgap = getHgap();
-                int vgap = getVgap();
-                int maxRowWidth = targetWidth - insets.left - insets.right - (hgap * 2);
-                if (maxRowWidth <= 0) {
-                    maxRowWidth = Integer.MAX_VALUE;
-                }
-
-                Dimension size = new Dimension(0, 0);
-                int rowWidth = 0;
-                int rowHeight = 0;
-
-                for (Component component : target.getComponents()) {
-                    if (!component.isVisible()) {
-                        continue;
-                    }
-
-                    Dimension componentSize = preferred
-                            ? component.getPreferredSize()
-                            : component.getMinimumSize();
-
-                    int requiredWidth = componentSize.width;
-                    if (rowWidth > 0 && rowWidth + hgap + requiredWidth > maxRowWidth) {
-                        size.width = Math.max(size.width, rowWidth);
-                        size.height += rowHeight + vgap;
-                        rowWidth = 0;
-                        rowHeight = 0;
-                    }
-
-                    if (rowWidth > 0) {
-                        rowWidth += hgap;
-                    }
-                    rowWidth += requiredWidth;
-                    rowHeight = Math.max(rowHeight, componentSize.height);
-                }
-
-                size.width = Math.max(size.width, rowWidth);
-                size.height += rowHeight;
-                size.width += insets.left + insets.right + (hgap * 2);
-                size.height += insets.top + insets.bottom + (vgap * 2);
-                return size;
+            if (games.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Import games first to view your performance.",
+                        "Performance Dashboard",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
             }
+
+            String username = JOptionPane.showInputDialog(
+                    this,
+                    "Enter the username to analyze:",
+                    "Performance Dashboard",
+                    JOptionPane.QUESTION_MESSAGE
+            );
+
+            if (username == null || username.isBlank()) {
+                return;
+            }
+
+            PerformanceViewModel viewModel = new PerformanceViewModel();
+            PerformancePresenter presenter = new PerformancePresenter(viewModel);
+
+            PerformanceInteractor interactor = new PerformanceInteractor(
+                    new PerformanceCalculator(),
+                    presenter
+            );
+
+            PerformanceController controller =
+                    new PerformanceController(interactor);
+
+            PerformanceDashboardPanel dashboard =
+                    new PerformanceDashboardPanel(controller, viewModel);
+
+            try {
+                dashboard.setGames(games, username.strip());
+            }
+            catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not calculate performance statistics:\n" + ex.getMessage(),
+                        "Performance Dashboard",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            JDialog dialog = new JDialog(
+                    this,
+                    "CHAD - Performance Dashboard",
+                    true
+            );
+
+            dialog.setSize(1050, 580);
+            dialog.setLocationRelativeTo(this);
+            dialog.setContentPane(dashboard);
+            dialog.setVisible(true);
         }
-    }
 }

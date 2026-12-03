@@ -1,6 +1,7 @@
 package view;
 
 import entity.GameSummary;
+import interface_adapter.GameRow;
 
 import javax.swing.table.AbstractTableModel;
 import java.util.ArrayList;
