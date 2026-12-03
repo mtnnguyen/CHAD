@@ -5,6 +5,8 @@
 [White "DemoPlayer"]
 [Black "Alex"]
 [Result "1-0"]
+[WhiteRatingDiff "+9"]
+[BlackRatingDiff "-9"]
 [ECO "C50"]
 [Opening "Italian Game"]
 
@@ -17,6 +19,8 @@
 [White "Jordan"]
 [Black "DemoPlayer"]
 [Result "1/2-1/2"]
+[WhiteRatingDiff "+3"]
+[BlackRatingDiff "-3"]
 [ECO "B20"]
 [Opening "Sicilian Defence"]
 
@@ -29,6 +33,8 @@
 [White "DemoPlayer"]
 [Black "Taylor"]
 [Result "0-1"]
+[WhiteRatingDiff "-14"]
+[BlackRatingDiff "+14"]
 [ECO "D06"]
 [Opening "Queen's Gambit"]
 
