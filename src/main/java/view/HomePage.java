@@ -3,6 +3,8 @@ package view;
 import entity.GameSummary;
 import interface_adapter.ImportController;
 import interface_adapter.ImportViewModel;
+import interface_adapter.OpeningsController;
+import interface_adapter.OpeningsViewModel;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -38,6 +40,8 @@ public class HomePage extends JFrame {
     private final JButton importButton = new JButton("Import Games");
     private final GameTableModel tableModel = new GameTableModel();
     private final ImportController importController;
+    private final OpeningsController openingsController;
+    private final OpeningsViewModel openingsViewModel;
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final JLabel emptyLabel = new JLabel("Import a PGN file to see your games here.", SwingConstants.CENTER);
@@ -47,10 +51,13 @@ public class HomePage extends JFrame {
     private JTable table;
     private String importMessage = "";
 
-    public HomePage(LibraryController controller, ImportController importController) {
+    public HomePage(LibraryController controller, ImportController importController,
+                    OpeningsController openingsController, OpeningsViewModel openingsViewModel) {
         super("Chess Game Analyzer");
         this.controller = controller;
         this.importController = importController;
+        this.openingsController = openingsController;
+        this.openingsViewModel = openingsViewModel;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setLocationRelativeTo(null);
@@ -199,7 +206,7 @@ public class HomePage extends JFrame {
         toolbar.add(new ReviewGamesButton(this, games, controller));
 
         JButton openingsButton = new JButton("Openings");
-        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games));
+        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games, openingsController, openingsViewModel));
         toolbar.add(openingsButton);
 
 //        JButton deleteButton = new JButton("delete");
