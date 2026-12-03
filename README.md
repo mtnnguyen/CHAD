@@ -10,6 +10,16 @@ A Java desktop app for importing and exploring chess games.
 - Review games where you lost the most rating
 - Opening and performance statistics, including time control filtering
 
+## Openings
+Click "Openings" and enter a username to see how that player does in each opening.
+- Games are grouped by opening name, with games played, W/D/L and win rate
+- Openings with fewer than 5 games are labelled "Small sample"
+- Games with no opening info show as "Unknown"
+- The name comes from the PGN `Opening` tag, or the `ECO` tag if there is no `Opening` tag
+- Lichess imports ask for `opening=true` so these tags are included
+- Classes: `OpeningsPanel`, `OpeningsController`, `OpeningsInputBoundary`, `OpeningsInteractor`,
+  `OpeningsOutputBoundary`, `OpeningsPresenter`, `OpeningsViewModel`
+
 ## Getting Started
 Requires Java 17 or newer.
 
