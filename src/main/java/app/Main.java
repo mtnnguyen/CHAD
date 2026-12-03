@@ -11,6 +11,9 @@ import interface_adapter.OpeningsViewModel;
 import use_case.ImportInteractor;
 import use_case.OpeningResultMapper;
 import use_case.OpeningsInteractor;
+import use_case.DeleteInteractor;
+import interface_adapter.DeleteController;
+import interface_adapter.DeletePresenter;
 import view.HomePage;
 import view.LibraryController;
 
@@ -20,12 +23,14 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             LibraryController library = new LibraryController(new LibraryStore());
+            GameStore gameStore = new GameStore();
             ImportController imports = new ImportController(
-                    new ImportInteractor(new GameImportSource(), new GameStore()), new ImportPresenter());
+                    new ImportInteractor(new GameImportSource(), gameStore), new ImportPresenter());
+            DeleteController deletes = new DeleteController(new DeleteInteractor(gameStore), new DeletePresenter());
             OpeningsViewModel openingsViewModel = new OpeningsViewModel();
             OpeningsController openings = new OpeningsController(
                     new OpeningsInteractor(new OpeningResultMapper(), new OpeningsPresenter(openingsViewModel)));
-            new HomePage(library, imports, openings, openingsViewModel).setVisible(true);
+            new HomePage(library, imports, deletes, openings, openingsViewModel).setVisible(true);
         });
     }
 }

@@ -1,10 +1,7 @@
 package view;
 
 import entity.GameSummary;
-import interface_adapter.ImportController;
-import interface_adapter.ImportViewModel;
-import interface_adapter.OpeningsController;
-import interface_adapter.OpeningsViewModel;
+import interface_adapter.*;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -24,9 +21,6 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
-import interface_adapter.PerformanceController;
-import interface_adapter.PerformancePresenter;
-import interface_adapter.PerformanceViewModel;
 import use_case.PerformanceCalculator;
 import use_case.PerformanceInteractor;
 
@@ -42,6 +36,10 @@ public class HomePage extends JFrame {
     private final ImportController importController;
     private final OpeningsController openingsController;
     private final OpeningsViewModel openingsViewModel;
+    private final DeleteController deleteController;
+    private final JButton deleteButton = new JButton("Delete Selected");
+    private final JButton selectAllButton = new JButton("Select All");
+    private boolean libraryBusy;
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final JLabel emptyLabel = new JLabel("Import a PGN file to see your games here.", SwingConstants.CENTER);
@@ -52,14 +50,17 @@ public class HomePage extends JFrame {
     private String importMessage = "";
 
     public HomePage(LibraryController controller, ImportController importController,
+                    DeleteController deleteController,
                     OpeningsController openingsController, OpeningsViewModel openingsViewModel) {
         super("Chess Game Analyzer");
         this.controller = controller;
         this.importController = importController;
+        this.deleteController = deleteController;
         this.openingsController = openingsController;
         this.openingsViewModel = openingsViewModel;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
+        setMinimumSize(new Dimension(900, 500));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
@@ -125,6 +126,7 @@ public class HomePage extends JFrame {
         topControls.add(performanceRow);
 
         wrapper.add(topControls, BorderLayout.NORTH);
+        wrapper.add(buildToolbar(), BorderLayout.NORTH);
 
         emptyLabel.setForeground(Color.GRAY);
         content.add(emptyLabel, EMPTY_CARD);
@@ -132,7 +134,10 @@ public class HomePage extends JFrame {
         table = new JTable(tableModel);
         table.setRowHeight(26);
         table.setAutoCreateRowSorter(true);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        table.getSelectionModel().addListSelectionListener(e -> updateSelectAllButton());
+        table.setToolTipText("Ctrl-click to select individual games; "
+                + "Shift-click to select a range; Ctrl+A selects all.");
         table.setFillsViewportHeight(true);
         table.getColumnModel().getColumn(0).setMaxWidth(50);
         table.getColumnModel().getColumn(GameTableModel.BOOKMARK_COLUMN).setMaxWidth(90);
@@ -146,8 +151,10 @@ public class HomePage extends JFrame {
                     return;
                 }
 
-                table.setRowSelectionInterval(viewRow, viewRow);
-                if (viewColumn == GameTableModel.BOOKMARK_COLUMN) {
+                if (e.isControlDown() || e.isShiftDown()) {
+                    return;
+                }
+                if (table.convertColumnIndexToModel(viewColumn) == GameTableModel.BOOKMARK_COLUMN) {
                     if (e.getClickCount() == 1) {
                         toggleBookmark();
                     }
@@ -165,10 +172,18 @@ public class HomePage extends JFrame {
     }
 
     private JComponent buildToolbar() {
-        JPanel toolbar = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 0));
-        toolbar.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        JPanel toolbar = new JPanel(new GridLayout(3, 1, 0, 14));
+        JPanel searchRow = new JPanel(new BorderLayout(16, 0));
+        JPanel filters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        JPanel actions = new JPanel(new GridLayout(1, 4, 40, 0));
+        JPanel analysis = new JPanel(new GridLayout(1, 4, 40, 0));
+        toolbar.add(searchRow);
+        toolbar.add(actions);
+        toolbar.add(analysis);
+        searchRow.add(filters, BorderLayout.EAST);
+        toolbar.setBorder(BorderFactory.createEmptyBorder(8, 0, 20, 0));
 
-        toolbar.add(new JLabel("Search:"));
+        searchRow.add(new JLabel("Search:"), BorderLayout.WEST);
         searchField.setToolTipText("Search by player, event, date or result");
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -186,32 +201,56 @@ public class HomePage extends JFrame {
                 refreshTable();
             }
         });
-        toolbar.add(searchField);
+        searchRow.add(searchField, BorderLayout.CENTER);
 
         JButton clearButton = new JButton("Clear");
         clearButton.addActionListener(e -> searchField.setText(""));
-        toolbar.add(clearButton);
+        filters.add(clearButton);
 
         bookmarkedOnly.addActionListener(e -> refreshTable());
-        toolbar.add(bookmarkedOnly);
+        filters.add(bookmarkedOnly);
+
+        selectAllButton.setToolTipText("Select or deselect all currently displayed games");
+        selectAllButton.addActionListener(e -> {
+            if (table.getSelectedRowCount() == table.getRowCount()) {
+                table.clearSelection();
+            }
+            else {
+                table.selectAll();
+            }
+        });
+        actions.add(selectAllButton);
 
         JButton bookmarkButton = new JButton("Toggle Bookmark");
         bookmarkButton.addActionListener(e -> toggleBookmark());
-        toolbar.add(bookmarkButton);
+        actions.add(bookmarkButton);
 
         JButton noteButton = new JButton("Edit Note");
         noteButton.addActionListener(e -> editNote());
-        toolbar.add(noteButton);
+        actions.add(noteButton);
 
-        toolbar.add(new ReviewGamesButton(this, games, controller));
+        analysis.add(new ReviewGamesButton(this, games, controller));
 
         JButton openingsButton = new JButton("Openings");
         openingsButton.addActionListener(e -> OpeningsPanel.open(this, games, openingsController, openingsViewModel));
-        toolbar.add(openingsButton);
+        analysis.add(openingsButton);
 
-//        JButton deleteButton = new JButton("delete");
+        JButton performanceButton = new JButton("Performance");
+        performanceButton.addActionListener(e -> showPerformanceDashboard());
+        analysis.add(performanceButton);
+        analysis.add(Box.createHorizontalGlue());
+
+        deleteButton.addActionListener(e -> deleteSelectedGame());
+        actions.add(deleteButton);
 
         return toolbar;
+    }
+
+    private void updateSelectAllButton() {
+        boolean hasRows = table.getRowCount() > 0;
+        selectAllButton.setEnabled(hasRows);
+        selectAllButton.setText(hasRows && table.getSelectedRowCount() == table.getRowCount()
+                ? "Deselect All" : "Select All");
     }
 
     /** Builds and shows the rows that match the search and bookmark filter. */
@@ -221,6 +260,7 @@ public class HomePage extends JFrame {
         List<GameRow> rows = snapshot.rows();
 
         tableModel.setRows(rows);
+        updateSelectAllButton();
 
         if (rows.isEmpty()) {
             emptyLabel.setText(games.isEmpty()
@@ -263,6 +303,70 @@ public class HomePage extends JFrame {
         catch (IOException ex) {
             showSaveError(ex);
         }
+    }
+
+    private void setLibraryBusy(boolean busy) {
+        libraryBusy = busy;
+        importButton.setEnabled(!busy);
+        deleteButton.setEnabled(!busy);
+    }
+
+    private void deleteSelectedGame() {
+        if (libraryBusy) {
+            return;
+        }
+        List<GameSummary> selected = new ArrayList<>();
+        for (int viewRow : table.getSelectedRows()) {
+            selected.add(tableModel.rowAt(table.convertRowIndexToModel(viewRow)).game());
+        }
+        if (selected.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Select a game first.",
+                    "Delete Game", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Delete " + selected.size() + " selected game(s) from your local library?"
+                        + "\nBookmarks and notes will be kept if you import them again.",
+                "Delete Games", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice != JOptionPane.YES_OPTION) {
+            return;
+        }
+        List<GameSummary> snapshot = List.copyOf(games);
+        setLibraryBusy(true);
+        status.setText(" Deleting game...");
+        new SwingWorker<DeleteViewModel, Void>() {
+            @Override
+            protected DeleteViewModel doInBackground() {
+                return deleteController.deleteSelected(snapshot, selected);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DeleteViewModel result = get();
+                    if (result.deleted()) {
+                        games.clear();
+                        games.addAll(result.games());
+                        importMessage = " | " + result.message();
+                    }
+                    else {
+                        JOptionPane.showMessageDialog(HomePage.this, result.message(),
+                                "Delete failed", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+                catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+                catch (ExecutionException ex) {
+                    JOptionPane.showMessageDialog(HomePage.this, ex.getCause().getMessage(),
+                            "Delete failed", JOptionPane.ERROR_MESSAGE);
+                }
+                finally {
+                    setLibraryBusy(false);
+                    refreshTable();
+                }
+            }
+        }.execute();
     }
 
     private void editNote() {
@@ -351,7 +455,10 @@ public class HomePage extends JFrame {
     }
 
     private void runImport(String source, Callable<ImportViewModel> importGames) {
-        importButton.setEnabled(false);
+        if (libraryBusy) {
+            return;
+        }
+        setLibraryBusy(true);
         status.setText(" Importing from " + source + "...");
         new SwingWorker<ImportViewModel, Void>() {
             @Override
@@ -380,7 +487,7 @@ public class HomePage extends JFrame {
                     showImportError(source + " — " + ex.getCause().getMessage());
                 }
                 finally {
-                    importButton.setEnabled(true);
+                    setLibraryBusy(false);
                     refreshTable();
                 }
             }
