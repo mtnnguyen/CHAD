@@ -34,6 +34,8 @@ public class HomePage extends JFrame {
     private final JButton importButton = new JButton("Import Games");
     private final GameTableModel tableModel = new GameTableModel();
     private final ImportController importController;
+    private final OpeningsController openingsController;
+    private final OpeningsViewModel openingsViewModel;
     private final DeleteController deleteController;
     private final JButton deleteButton = new JButton("Delete Selected");
     private final JButton selectAllButton = new JButton("Select All");
@@ -48,11 +50,14 @@ public class HomePage extends JFrame {
     private String importMessage = "";
 
     public HomePage(LibraryController controller, ImportController importController,
-                    DeleteController deleteController) {
+                    DeleteController deleteController,
+                    OpeningsController openingsController, OpeningsViewModel openingsViewModel) {
         super("Chess Game Analyzer");
         this.controller = controller;
         this.importController = importController;
         this.deleteController = deleteController;
+        this.openingsController = openingsController;
+        this.openingsViewModel = openingsViewModel;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1050, 650);
         setMinimumSize(new Dimension(900, 500));
@@ -227,7 +232,7 @@ public class HomePage extends JFrame {
         analysis.add(new ReviewGamesButton(this, games, controller));
 
         JButton openingsButton = new JButton("Openings");
-        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games));
+        openingsButton.addActionListener(e -> OpeningsPanel.open(this, games, openingsController, openingsViewModel));
         analysis.add(openingsButton);
 
         JButton performanceButton = new JButton("Performance");
