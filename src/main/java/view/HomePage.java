@@ -17,6 +17,8 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -71,10 +73,15 @@ public class HomePage extends JFrame {
         setMinimumSize(new Dimension(900, 500));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
+        getContentPane().setBackground(UITheme.BACKGROUND);
 
         add(buildHeader(), BorderLayout.NORTH);
         add(buildContent(), BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        status.setOpaque(true);
+        status.setBackground(UITheme.BACKGROUND);
+        status.setForeground(UITheme.TEXT_MUTED);
+        status.setFont(UITheme.BODY);
         add(status, BorderLayout.SOUTH);
         // Restore saved games before displaying the table.
         try {
@@ -96,11 +103,14 @@ public class HomePage extends JFrame {
     private JComponent buildHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        header.setBackground(UITheme.BACKGROUND);
 
         JLabel title = new JLabel("Chess Game Analyzer");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
+        title.setFont(UITheme.PAGE_TITLE);
+        title.setForeground(UITheme.TEXT_PRIMARY);
 
         importButton.addActionListener(e -> showImportMenu());
+        UITheme.styleButton(importButton);
 
         header.add(title, BorderLayout.WEST);
         header.add(importButton, BorderLayout.EAST);
@@ -110,13 +120,32 @@ public class HomePage extends JFrame {
     private JComponent buildContent() {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
-        wrapper.add(buildToolbar(), BorderLayout.NORTH);
+        wrapper.setBackground(UITheme.BACKGROUND);
+        content.setBackground(UITheme.BACKGROUND);
+        JPanel topControls = new JPanel();
+        topControls.setOpaque(false);
+        topControls.setLayout(new BoxLayout(topControls, BoxLayout.Y_AXIS));
 
-        emptyLabel.setForeground(Color.GRAY);
+        JComponent toolbar = buildToolbar();
+        toolbar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        // Recalculate the wrapped toolbar height whenever its available width changes.
+        toolbar.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                SwingUtilities.invokeLater(topControls::revalidate);
+            }
+        });
+
+        topControls.add(toolbar);
+
+        wrapper.add(topControls, BorderLayout.NORTH);
+
+        emptyLabel.setForeground(UITheme.TEXT_MUTED);
+        emptyLabel.setFont(UITheme.BODY);
         content.add(emptyLabel, EMPTY_CARD);
 
         table = new JTable(tableModel);
-        table.setRowHeight(26);
+        UITheme.styleTable(table);
         table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.getSelectionModel().addListSelectionListener(e -> updateSelectAllButton());
@@ -149,7 +178,10 @@ public class HomePage extends JFrame {
             }
         });
 
-        content.add(new JScrollPane(table), LIST_CARD);
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(BorderFactory.createEmptyBorder());
+        tableScroll.getViewport().setBackground(UITheme.TABLE_BACKGROUND);
+        content.add(tableScroll, LIST_CARD);
         cards.show(content, EMPTY_CARD);
         wrapper.add(content, BorderLayout.CENTER);
         return wrapper;
@@ -167,7 +199,10 @@ public class HomePage extends JFrame {
         searchRow.add(filters, BorderLayout.EAST);
         toolbar.setBorder(BorderFactory.createEmptyBorder(8, 0, 20, 0));
 
-        searchRow.add(new JLabel("Search:"), BorderLayout.WEST);
+        JLabel searchLabel = new JLabel("Search:");
+        searchLabel.setForeground(UITheme.TEXT_PRIMARY);
+        searchLabel.setFont(UITheme.BODY);
+        searchRow.add(searchLabel, BorderLayout.WEST);
         searchField.setToolTipText("Search by player, event, date or result");
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -228,7 +263,37 @@ public class HomePage extends JFrame {
         deleteButton.addActionListener(e -> deleteSelectedGame());
         actions.add(deleteButton);
 
+        toolbar.setOpaque(false);
+        searchRow.setOpaque(false);
+        filters.setOpaque(false);
+        actions.setOpaque(false);
+        analysis.setOpaque(false);
+
+        searchField.setBackground(UITheme.CARD_BACKGROUND);
+        searchField.setForeground(UITheme.TEXT_PRIMARY);
+        searchField.setCaretColor(UITheme.TEXT_PRIMARY);
+        searchField.setFont(UITheme.BODY);
+
+        bookmarkedOnly.setOpaque(false);
+        bookmarkedOnly.setForeground(UITheme.TEXT_PRIMARY);
+        bookmarkedOnly.setFont(UITheme.BODY);
+
+        for (Component component : actions.getComponents()) {
+            if (component instanceof JButton button) {
+                UITheme.styleButton(button);
+            }
+        }
+
+        for (Component component : analysis.getComponents()) {
+            if (component instanceof JButton button) {
+                UITheme.styleButton(button);
+            }
+        }
+
+        UITheme.styleButton(clearButton);
+
         return toolbar;
+
     }
 
     private void updateSelectAllButton() {
