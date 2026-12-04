@@ -12,7 +12,7 @@ import java.beans.PropertyChangeListener;
 import java.util.List;
 
 /**
- * Toolbar button that prompts for a username and displays games to review
+ * Toolbar button that lets the user choose a player and displays games to review
  * sorted in descending order of Elo lost.
  */
 public class ReviewGamesButton extends JButton {
@@ -40,15 +40,23 @@ public class ReviewGamesButton extends JButton {
 
     private void showReviewGames() {
         if (games.isEmpty()) {
-            JOptionPane.showMessageDialog(owner, "Import games first before reviewing.",
-                    "Review Games", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    owner,
+                    "Import games first before reviewing.",
+                    "Review Games",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
             return;
         }
 
         List<String> players = reviewController.availablePlayers(games);
         if (players.isEmpty()) {
-            JOptionPane.showMessageDialog(owner, "No players found in the imported games.",
-                    "Review Games", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    owner,
+                    "No players found in the imported games.",
+                    "Review Games",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
             return;
         }
 
@@ -59,7 +67,8 @@ public class ReviewGamesButton extends JButton {
                 JOptionPane.QUESTION_MESSAGE,
                 null,
                 players.toArray(String[]::new),
-                players.get(0));
+                players.get(0)
+        );
 
         if (selected == null) {
             return;
@@ -69,16 +78,37 @@ public class ReviewGamesButton extends JButton {
         reviewController.load(games, trimmed, false);
 
         if (viewModel.getTotalGames() == 0) {
-            JOptionPane.showMessageDialog(owner,
+            JOptionPane.showMessageDialog(
+                    owner,
                     viewModel.getMessage(),
                     "Review Games",
-                    JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.INFORMATION_MESSAGE
+            );
             return;
         }
 
+        // Review filter.
         JToggleButton unreviewedOnlyButton = new JToggleButton("Unreviewed only");
+        unreviewedOnlyButton.setFont(UITheme.BUTTON);
+        unreviewedOnlyButton.setBackground(UITheme.CARD_BACKGROUND);
+        unreviewedOnlyButton.setForeground(UITheme.TEXT_PRIMARY);
+        unreviewedOnlyButton.setFocusPainted(false);
+        unreviewedOnlyButton.setOpaque(true);
+        unreviewedOnlyButton.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
 
-        String[] columns = {"#", "Reviewed", "Elo Lost", "White", "Black", "Result", "Date", "Event", "Review"};
+        // Review table.
+        String[] columns = {
+                "#",
+                "Reviewed",
+                "Elo Lost",
+                "White",
+                "Black",
+                "Result",
+                "Date",
+                "Event",
+                "Review"
+        };
+
         DefaultTableModel reviewModel = new DefaultTableModel(columns, 0) {
             @Override
             public Class<?> getColumnClass(int column) {
@@ -124,10 +154,12 @@ public class ReviewGamesButton extends JButton {
                 renderRows(reviewModel, viewModel.getRows());
             }
             else if (ReviewGamesViewModel.ERROR_PROPERTY.equals(evt.getPropertyName())) {
-                JOptionPane.showMessageDialog(owner,
+                JOptionPane.showMessageDialog(
+                        owner,
                         viewModel.getErrorMessage(),
                         "Save failed",
-                        JOptionPane.ERROR_MESSAGE);
+                        JOptionPane.ERROR_MESSAGE
+                );
                 renderRows(reviewModel, viewModel.getRows());
             }
         };
@@ -136,11 +168,14 @@ public class ReviewGamesButton extends JButton {
         unreviewedOnlyButton.addActionListener(e ->
                 reviewController.load(games, trimmed, unreviewedOnlyButton.isSelected()));
 
+        // Filter toolbar.
         JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        topBar.setOpaque(false);
         topBar.add(unreviewedOnlyButton);
 
+        // Apply the shared dark table theme.
         JTable reviewTable = new JTable(reviewModel);
-        reviewTable.setRowHeight(26);
+        UITheme.styleTable(reviewTable);
         reviewTable.setFillsViewportHeight(true);
         reviewTable.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         reviewTable.getColumnModel().getColumn(0).setMaxWidth(50);
@@ -148,16 +183,67 @@ public class ReviewGamesButton extends JButton {
         reviewTable.getColumnModel().getColumn(2).setMaxWidth(80);
         reviewTable.getColumnModel().getColumn(REVIEW_COLUMN).setPreferredWidth(240);
 
-        DefaultCellEditor reviewEditor = new DefaultCellEditor(new JTextField());
+        // Dark-themed review notes editor.
+        JTextField reviewField = new JTextField();
+        reviewField.setBackground(UITheme.CARD_BACKGROUND);
+        reviewField.setForeground(UITheme.TEXT_PRIMARY);
+        reviewField.setCaretColor(UITheme.TEXT_PRIMARY);
+        reviewField.setFont(UITheme.BODY);
+
+        DefaultCellEditor reviewEditor = new DefaultCellEditor(reviewField);
         reviewEditor.setClickCountToStart(1);
         reviewTable.getColumnModel().getColumn(REVIEW_COLUMN).setCellEditor(reviewEditor);
 
+        // Main Review Planner dialog.
         JDialog dialog = new JDialog(owner, "Games to Review - " + trimmed, true);
-        dialog.setSize(1000, 450);
+        dialog.setSize(1100, 550);
         dialog.setLocationRelativeTo(owner);
-        dialog.setLayout(new BorderLayout());
-        dialog.add(topBar, BorderLayout.NORTH);
-        dialog.add(new JScrollPane(reviewTable), BorderLayout.CENTER);
+
+        JPanel mainPanel = new JPanel(new BorderLayout(0, 20));
+        mainPanel.setBackground(UITheme.BACKGROUND);
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(28, 30, 28, 30));
+
+        // Header matching the Performance Dashboard.
+        JPanel header = new JPanel();
+        header.setOpaque(false);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+
+        JLabel eyebrow = new JLabel("CHAD  /  REVIEW");
+        eyebrow.setFont(UITheme.LABEL);
+        eyebrow.setForeground(UITheme.TEXT_MUTED);
+
+        JLabel title = UITheme.createTitle("Review Planner");
+        JLabel subtitle = UITheme.createMutedLabel(
+                "Prioritize your games by Elo lost and track your progress"
+        );
+
+        header.add(eyebrow);
+        header.add(Box.createVerticalStrut(8));
+        header.add(title);
+        header.add(Box.createVerticalStrut(6));
+        header.add(subtitle);
+
+        JPanel topSection = new JPanel();
+        topSection.setOpaque(false);
+        topSection.setLayout(new BoxLayout(topSection, BoxLayout.Y_AXIS));
+
+        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+        topBar.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        topSection.add(header);
+        topSection.add(Box.createVerticalStrut(18));
+        topSection.add(topBar);
+
+        mainPanel.add(topSection, BorderLayout.NORTH);
+
+        // Dark table container.
+        JScrollPane scrollPane = new JScrollPane(reviewTable);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getViewport().setBackground(UITheme.TABLE_BACKGROUND);
+
+        mainPanel.add(scrollPane, BorderLayout.CENTER);
+
+        dialog.setContentPane(mainPanel);
         try {
             dialog.setVisible(true);
         }
