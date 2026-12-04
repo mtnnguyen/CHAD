@@ -3,8 +3,8 @@ package demo;
 import data_access.PgnParser;
 import entity.GameSummary;
 import entity.PerformanceStats;
+import entity.ReviewFilter;
 import use_case.PerformanceCalculator;
-import use_case.ReviewFilter;
 
 import java.io.IOException;
 import java.io.InputStream;

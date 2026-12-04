@@ -11,10 +11,14 @@ import interface_adapter.LibraryController;
 import interface_adapter.OpeningsController;
 import interface_adapter.OpeningsPresenter;
 import interface_adapter.OpeningsViewModel;
+import interface_adapter.ReviewGamesController;
+import interface_adapter.ReviewGamesPresenter;
+import interface_adapter.ReviewGamesViewModel;
 import use_case.DeleteInteractor;
 import use_case.ImportInteractor;
 import use_case.OpeningResultMapper;
 import use_case.OpeningsInteractor;
+import use_case.ReviewGamesInteractor;
 import view.HomePage;
 
 import javax.swing.SwingUtilities;
@@ -22,7 +26,8 @@ import javax.swing.SwingUtilities;
 public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            LibraryController library = new LibraryController(new LibraryStore());
+            LibraryStore libraryStore = new LibraryStore();
+            LibraryController library = new LibraryController(libraryStore);
             GameStore gameStore = new GameStore();
             ImportController imports = new ImportController(
                     new ImportInteractor(new GameImportSource(), gameStore), new ImportPresenter());
@@ -30,7 +35,11 @@ public class Main {
             OpeningsViewModel openingsViewModel = new OpeningsViewModel();
             OpeningsController openings = new OpeningsController(
                     new OpeningsInteractor(new OpeningResultMapper(), new OpeningsPresenter(openingsViewModel)));
-            new HomePage(library, imports, deletes, openings, openingsViewModel).setVisible(true);
+            ReviewGamesViewModel reviewGamesViewModel = new ReviewGamesViewModel();
+            ReviewGamesController reviewGames = new ReviewGamesController(
+                    new ReviewGamesInteractor(libraryStore, new ReviewGamesPresenter(reviewGamesViewModel)));
+            new HomePage(library, imports, deletes, openings, openingsViewModel,
+                    reviewGames, reviewGamesViewModel).setVisible(true);
         });
     }
 }
