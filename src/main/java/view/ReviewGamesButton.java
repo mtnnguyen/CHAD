@@ -2,12 +2,12 @@ package view;
 
 import entity.GameSummary;
 import interface_adapter.LibraryController;
+import interface_adapter.LibraryViewModel;
 import use_case.ReviewFilter;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,12 +23,15 @@ public class ReviewGamesButton extends JButton {
     private final Frame owner;
     private final List<GameSummary> games;
     private final LibraryController library;
+    private final LibraryViewModel libraryViewModel;
 
-    public ReviewGamesButton(Frame owner, List<GameSummary> games, LibraryController library) {
+    public ReviewGamesButton(Frame owner, List<GameSummary> games, LibraryController library,
+                             LibraryViewModel libraryViewModel) {
         super("Review Games");
         this.owner = owner;
         this.games = games;
         this.library = library;
+        this.libraryViewModel = libraryViewModel;
         addActionListener(e -> showReviewGames());
     }
 
@@ -85,27 +88,22 @@ public class ReviewGamesButton extends JButton {
             public void setValueAt(Object aValue, int row, int column) {
                 if (column == REVIEWED_COLUMN && aValue instanceof Boolean reviewed) {
                     GameSummary game = displayedGames.get(row);
-                    try {
-                        library.setReviewed(game, reviewed);
-                        super.setValueAt(reviewed, row, column);
-                        if (unreviewedOnlyButton.isSelected() && reviewed) {
-                            SwingUtilities.invokeLater(() -> populateRows(
-                                    this, reviewGames, displayedGames, trimmed, true));
-                        }
+                    library.setReviewed(game, reviewed);
+                    if (showSaveErrorIfAny()) {
+                        return;
                     }
-                    catch (IOException ex) {
-                        showSaveError(ex);
+                    super.setValueAt(reviewed, row, column);
+                    if (unreviewedOnlyButton.isSelected() && reviewed) {
+                        SwingUtilities.invokeLater(() -> populateRows(
+                                this, reviewGames, displayedGames, trimmed, true));
                     }
                 }
                 else if (column == REVIEW_COLUMN) {
                     GameSummary game = displayedGames.get(row);
                     String text = aValue == null ? "" : aValue.toString().strip();
-                    try {
-                        library.setReview(game, text);
+                    library.setReview(game, text);
+                    if (!showSaveErrorIfAny()) {
                         super.setValueAt(text, row, column);
-                    }
-                    catch (IOException ex) {
-                        showSaveError(ex);
                     }
                 }
             }
@@ -151,7 +149,9 @@ public class ReviewGamesButton extends JButton {
         displayedGames.clear();
 
         for (GameSummary game : allReviewGames) {
-            boolean reviewed = library.isReviewed(game);
+            library.loadReview(game);
+            boolean reviewed = libraryViewModel.isReviewed();
+            String review = libraryViewModel.getReview();
             if (unreviewedOnly && reviewed) {
                 continue;
             }
@@ -166,14 +166,18 @@ public class ReviewGamesButton extends JButton {
                     game.result(),
                     game.date(),
                     game.event(),
-                    library.reviewFor(game)
+                    review
             });
         }
     }
 
-    private void showSaveError(IOException ex) {
-        JOptionPane.showMessageDialog(owner,
-                "Could not save your library:\n" + ex.getMessage(),
-                "Save failed", JOptionPane.ERROR_MESSAGE);
+    /** Shows the last save error, if there was one, and reports whether it did. */
+    private boolean showSaveErrorIfAny() {
+        String error = libraryViewModel.getSaveError();
+        if (error.isEmpty()) {
+            return false;
+        }
+        JOptionPane.showMessageDialog(owner, error, "Save failed", JOptionPane.ERROR_MESSAGE);
+        return true;
     }
 }
