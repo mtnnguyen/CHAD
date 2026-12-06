@@ -1,107 +1,204 @@
-# CHAD
-Chess History, Analytics & Development
+# CHAD — Chess History, Analytics & Development
 
-A Java desktop app for importing and exploring chess games.
+CHAD is a Java Swing desktop application for importing, organizing, reviewing, and analyzing chess games. It helps players understand their performance, identify games worth reviewing, and track their progress.
+
+Built for **CSC207 — Software Design** at the University of Toronto.
 
 ## Features
-- Import games from a local PGN file or from Lichess by username
-- Browse your game library and search by player, event, date or result
-- Bookmark games and add notes (saved locally between sessions)
-- Review games where you lost the most rating
-- Opening and performance statistics, including time control filtering
 
+CHAD provides five main features:
 
-## Performance Dashboard
-
-Click "Performance" after importing games, then enter the username of the player you want to analyze.
-
-The dashboard provides an overview of the selected player's chess performance:
-- Total completed games
-- Wins, draws, and losses
-- Win rate, calculated as `(wins / total completed games) * 100`
-- A visual results breakdown showing the percentage of wins, draws, and losses
-
-### Filters
-
-Use the dropdown menus to analyze specific games:
-
-- **Playing As:** Select `ALL`, `WHITE`, or `BLACK` to view results across both colours or only games played as White or Black.
-- **Time Control:** Select `ALL`, `BLITZ`, or `RAPID` to analyze games by time control.
-- Both filters can be combined, and the statistics update automatically when a filter changes.
-
-Time controls are classified using the PGN `TimeControl` tag.
-
-The estimated game duration is:
-
-`initial seconds + 40 * increment seconds`
-
-- **Blitz:** At least 180 seconds but less than 480 seconds.
-- **Rapid:** At least 480 seconds but less than 1500 seconds.
-- Games outside these ranges, or games without a valid time-control tag, are excluded when filtering by Blitz or Rapid.
-
-### Calculation Rules
-
-- Player usernames are matched case-insensitively.
-- Only games involving the selected player are counted.
-- Unfinished games (result `*`) are excluded.
-- Wins and losses are calculated from the selected player's perspective.
-- Draws count toward total completed games.
-- When no completed games match the filters, the dashboard displays zero statistics.
-
-### Architecture and Testing
-
-The Performance Dashboard follows the project's Clean Architecture structure:
-
-- `PerformanceCalculator` and `TimeControlClassifier` implement the core calculation and filtering logic.
-- `PerformanceInteractor` handles the use case.
-- `PerformanceController`, `PerformancePresenter`, and `PerformanceViewModel` connect the use case to the UI.
-- `PerformanceDashboardPanel` displays the results and filter controls.
-- `Main` creates and connects the dependencies.
-
-Unit tests:
-- `PerformanceCalculatorTest` verifies statistics, player filtering, colour filtering, time-control filtering, and edge cases.
-- `TimeControlClassifierTest` verifies time-control classification, boundaries, increments, and invalid inputs.
-- `PerformanceInteractorTest` verifies the use-case interaction.
-
-Run the Performance tests with:
-
-```bash
-./gradlew test --tests 'use_case.PerformanceCalculatorTest' --tests 'use_case.TimeControlClassifierTest' --tests 'use_case.PerformanceInteractorTest'
-```
-
-## Openings
-Click "Openings" and enter a username to see how that player does in each opening.
-- Games are grouped by opening name, with games played, W/D/L and win rate
-- Openings with fewer than 5 games are labelled "Small sample"
-- Games with no opening info show as "Unknown"
-- The name comes from the PGN `Opening` tag, or the `ECO` tag if there is no `Opening` tag
-- Lichess imports ask for `opening=true` so these tags are included
-- Classes: `OpeningsPanel`, `OpeningsController`, `OpeningsInputBoundary`, `OpeningsInteractor`,
-  `OpeningsOutputBoundary`, `OpeningsPresenter`, `OpeningsViewModel`
-
-## Review Games
-Click "Review Games" and select a player from the imported games to see which games cost them the most rating.
-- Games where the selected player lost rating are listed in descending order of Elo lost
-- Rating changes come from the PGN `WhiteRatingDiff` and `BlackRatingDiff` tags
-- Mark games as reviewed using the "Reviewed" checkbox and type takeaways in the "Review" column
-- Reviewed status and review notes are saved locally between sessions via `LibraryStore`
-- Click "Unreviewed only" to hide games that have already been reviewed
-- Classes: `ReviewGamesButton`, `ReviewGamesController`, `ReviewGamesInputBoundary`, `ReviewGamesInteractor`,
-  `ReviewGamesOutputBoundary`, `ReviewGamesPresenter`, `ReviewGamesViewModel`, `ReviewFilter`
+| Feature | Description |
+|---|---|
+| Game Import | Import games from Lichess or local PGN files, avoiding duplicates. |
+| Game Library | Search games by player, event, date, or result. Add bookmarks and personal notes. |
+| Review Games | Identify games with rating losses, record takeaways, and track review progress. |
+| Performance Dashboard | View win/loss statistics with piece-colour and time-control filters. |
+| Opening Analysis | Compare openings by games played, results, and win rate. |
 
 ## Getting Started
-Requires Java 17 or newer.
 
+### Requirements
+
+- Java 17 or newer
+- Git (to clone the repository)
+- Internet connection for Lichess imports
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/mtnnguyen/CHAD.git
+cd CHAD
 ```
+
+Run the application:
+
+```bash
 ./gradlew run
 ```
 
-Run the tests with `./gradlew test`.
+Run all tests:
 
-## Project Structure
-The code follows a clean architecture layout under `src/main/java`:
-- `entity` – core data classes (games, statistics, filters)
-- `use_case` – application logic (search, review, openings, performance)
-- `data_access` – PGN parsing, Lichess import and local storage
-- `view` – Swing user interface
-- `app` – entry point (`Main`)
+```bash
+./gradlew clean test
+```
+
+On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+## Using CHAD
+
+### 1. Import Games
+
+Import chess games using either a local `.pgn` file or a Lichess username.
+
+The Lichess integration requests up to 100 recent games through:
+
+```http
+GET https://lichess.org/api/games/user/{username}?max=100&opening=true
+```
+
+The API returns PGN records containing game information such as players, results, and opening metadata. CHAD parses the records and avoids duplicate imports.
+
+Local PGN import is also available without an internet connection.
+
+### 2. Game Library
+
+Browse and search imported games by player, event, date, or result.
+
+Users can bookmark games, add personal notes, and return to them later. Bookmarks and notes are saved locally.
+
+### 3. Review Games
+
+Select a player to view games where they lost rating, ordered by Elo lost.
+
+- Rating changes are read from PGN metadata.
+- Mark games as reviewed.
+- Record review notes and takeaways.
+- Use the "Unreviewed only" filter to track remaining games.
+
+This feature requires rating-change information in the imported PGN.
+
+### 4. Performance Dashboard
+
+Select a player to view:
+
+- Total completed games
+- Wins, draws, and losses
+- Win rate and visual results breakdown
+- Performance as White, Black, or both
+- Performance across Blitz, Rapid, or all time controls
+
+Filters can be combined, and statistics update automatically.
+
+Win rate is calculated as:
+
+`Win Rate = (Wins / Completed Games) × 100`
+
+Unfinished games are excluded. Time-control filtering uses the PGN `TimeControl` tag and an estimated duration of `initial seconds + 40 × increment seconds`.
+
+- **Blitz:** 180 to less than 480 seconds
+- **Rapid:** 480 to less than 1500 seconds
+
+Games without valid time-control metadata are excluded from Blitz/Rapid-specific results.
+
+### 5. Opening Analysis
+
+Select a player to compare their performance across chess openings.
+
+CHAD displays each opening's total games, wins, draws, losses, and win rate. Openings are sorted by frequency.
+
+- Uses PGN `Opening` tags, falling back to `ECO` when necessary.
+- Missing opening information is grouped as "Unknown".
+- Openings with fewer than five completed games are marked "Small sample".
+- Unfinished games are excluded.
+
+## Data Persistence
+
+CHAD stores data locally so information remains available between sessions.
+
+| File | Stored information |
+|---|---|
+| `~/.chad/games.pgn` | Imported chess games |
+| `~/.chad/library.properties` | Bookmarks, notes, review status, and review comments |
+
+The application reloads saved data when restarted. Game records and user annotations are stored separately.
+
+File writes use temporary files and atomic replacement to reduce the risk of damaging previously saved data.
+
+## Architecture and Design
+
+CHAD follows **Clean Architecture**, separating business logic from the user interface and data storage.
+
+The main packages under `src/main/java` are:
+
+| Package | Responsibility |
+|---|---|
+| `entity` | Chess data, statistics, and filters |
+| `use_case` | Business logic and use-case boundaries |
+| `interface_adapter` | Controllers, presenters, and ViewModels |
+| `data_access` | PGN parsing, Lichess API, and file persistence |
+| `view` | Java Swing user interface |
+| `app` | Application entry point and dependency wiring |
+
+### SOLID Principles
+
+**Single Responsibility Principle (SRP):** Business calculations and UI rendering are separated. For example, `PerformanceCalculator` calculates statistics while `PerformanceDashboardPanel` displays them.
+
+**Dependency Inversion Principle (DIP):** Components depend on interfaces rather than concrete implementations. For example, `PerformanceController` depends on `PerformanceInputBoundary`, which is implemented by `PerformanceInteractor`.
+
+### Design Pattern and Extensibility
+
+CHAD implements the **Observer pattern** using Java's `PropertyChangeSupport`.
+
+For example, `PerformanceViewModel` publishes statistics changes, and `PerformanceDashboardPanel` listens for updates.
+
+This also provides an extension point: additional visualizations could subscribe to the same ViewModel without modifying the existing statistical calculations.
+
+## Testing and Code Quality
+
+The project uses **JUnit 5** for automated testing and **Checkstyle** for code-style checks.
+
+Tests cover core calculations, filters, use-case interactions, presenters, and persistence behavior.
+
+Useful commands:
+
+```bash
+# Run all tests
+./gradlew clean test
+
+# Run Checkstyle
+./gradlew checkstyleMain checkstyleTest
+
+# Run the offline sample demo
+./gradlew offlineDemo
+```
+
+Checkstyle currently reports violations without failing the build (`ignoreFailures = true`). A successful build should therefore not be treated as proof that all style checks passed.
+
+## Team
+
+CSC207 — Group 01
+
+| Member | Main responsibility |
+|---|---|
+| Sam | Game Import |
+| Kai | Game Library |
+| Ruzhen | Review Games |
+| Adam | Performance Dashboard |
+| Martin | Opening Analysis |
+
+## Technologies
+
+- Java 17
+- Java Swing
+- Gradle
+- JUnit 5
+- Checkstyle
+- Lichess API
+- PGN file format
+
+## Project Repository
+
+https://github.com/mtnnguyen/CHAD
