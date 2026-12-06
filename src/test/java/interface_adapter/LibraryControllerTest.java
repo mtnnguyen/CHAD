@@ -1,144 +1,131 @@
 package interface_adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.io.IOException;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import entity.GameSummary;
-import use_case.LibraryGateway;
+import use_case.LibraryInputBoundary;
+import use_case.LibrarySearchRequestModel;
 
 /**
- * Tests for the library screen's search, bookmark and note actions.
- * The fake gateway shows that the controller does not depend on the file store.
+ * Tests that the library controller only forwards each action to the input boundary.
+ * The recording fake shows the controller does not depend on the gateway or the search logic.
  */
 class LibraryControllerTest {
 
-    private final FakeLibrary library = new FakeLibrary();
+    private final RecordingInteractor interactor = new RecordingInteractor();
+    private final GameSummary game =
+            new GameSummary("Magnus Carlsen", "Hikaru Nakamura", "Test Event", "2024.01.01", "1-0", "pgn-1");
     private LibraryController controller;
-
-    private static GameSummary game(String white, String black, String pgn) {
-        return new GameSummary(white, black, "Test Event", "2024.01.01", "1-0", pgn);
-    }
 
     @BeforeEach
     void setUp() {
-        controller = new LibraryController(library);
+        controller = new LibraryController(interactor);
     }
 
     @Test
-    void searchMatchesByPlayer() {
-        GameSummary carlsen = game("Magnus Carlsen", "Hikaru Nakamura", "pgn-1");
-        GameSummary polgar = game("Judit Polgar", "Boris Spassky", "pgn-2");
+    void searchBuildsARequestModelFromItsArguments() {
+        controller.search(List.of(game), "magnus", true);
 
-        LibraryController.Snapshot snapshot =
-                controller.search(List.of(carlsen, polgar), "magnus", false);
-
-        assertEquals(List.of(carlsen), snapshot.rows().stream().map(GameRow::game).toList());
+        LibrarySearchRequestModel request = interactor.searchRequest;
+        assertEquals(List.of(game), request.games());
+        assertEquals("magnus", request.query());
+        assertEquals(true, request.bookmarkedOnly());
     }
 
     @Test
-    void bookmarkedOnlyFilterKeepsOnlyBookmarkedGames() throws IOException {
-        GameSummary carlsen = game("Magnus Carlsen", "Hikaru Nakamura", "pgn-1");
-        GameSummary polgar = game("Judit Polgar", "Boris Spassky", "pgn-2");
-        controller.toggleBookmark(polgar);
-
-        LibraryController.Snapshot snapshot =
-                controller.search(List.of(carlsen, polgar), "", true);
-
-        assertEquals(List.of(polgar), snapshot.rows().stream().map(GameRow::game).toList());
-    }
-
-    @Test
-    void bookmarkedCountIncludesGamesHiddenByTheSearch() throws IOException {
-        GameSummary carlsen = game("Magnus Carlsen", "Hikaru Nakamura", "pgn-1");
-        GameSummary polgar = game("Judit Polgar", "Boris Spassky", "pgn-2");
-        controller.toggleBookmark(polgar);
-
-        LibraryController.Snapshot snapshot =
-                controller.search(List.of(carlsen, polgar), "magnus", false);
-
-        assertEquals(1, snapshot.rows().size());
-        assertEquals(1, snapshot.bookmarkedCount());
-    }
-
-    @Test
-    void toggleBookmarkFlipsTheSavedState() throws IOException {
-        GameSummary game = game("Magnus Carlsen", "Hikaru Nakamura", "pgn-1");
-
+    void toggleBookmarkIsForwarded() {
         controller.toggleBookmark(game);
 
-        assertTrue(library.isBookmarked(game));
-
-        controller.toggleBookmark(game);
-
-        assertFalse(library.isBookmarked(game));
+        assertEquals(List.of("toggleBookmark"), interactor.calls);
+        assertSame(game, interactor.game);
     }
 
     @Test
-    void savedNoteIsShownOnTheRow() throws IOException {
-        GameSummary game = game("Magnus Carlsen", "Hikaru Nakamura", "pgn-1");
+    void noteActionsAreForwarded() {
+        controller.loadNote(game);
+        controller.saveNote(game, "Sharp line");
 
-        controller.saveNote(game, "  Sharp line  ");
-
-        GameRow row = controller.search(List.of(game), "", false).rows().get(0);
-        assertEquals("Sharp line", row.note());
+        assertEquals(List.of("loadNote", "saveNote"), interactor.calls);
+        assertEquals("Sharp line", interactor.text);
     }
 
-    /** In-memory stand-in for the saved library file. */
-    private static final class FakeLibrary implements LibraryGateway {
+    @Test
+    void reviewActionsAreForwarded() {
+        controller.loadReview(game);
+        controller.setReviewed(game, true);
+        controller.setReview(game, "Missed a fork");
 
-        private final Map<String, Boolean> bookmarks = new HashMap<>();
-        private final Map<String, String> notes = new HashMap<>();
+        assertEquals(List.of("loadReview", "setReviewed", "setReview"), interactor.calls);
+        assertEquals(true, interactor.reviewed);
+        assertEquals("Missed a fork", interactor.text);
+    }
+
+    @Test
+    void loadWarningIsForwarded() {
+        controller.loadWarning();
+
+        assertEquals(List.of("loadWarning"), interactor.calls);
+    }
+
+    /** Records what the controller calls. */
+    private static final class RecordingInteractor implements LibraryInputBoundary {
+
+        private final List<String> calls = new ArrayList<>();
+        private LibrarySearchRequestModel searchRequest;
+        private GameSummary game;
+        private String text;
+        private boolean reviewed;
 
         @Override
-        public boolean isBookmarked(GameSummary game) {
-            return bookmarks.getOrDefault(game.pgn(), false);
+        public void search(LibrarySearchRequestModel request) {
+            calls.add("search");
+            searchRequest = request;
         }
 
         @Override
-        public String noteFor(GameSummary game) {
-            return notes.getOrDefault(game.pgn(), "");
+        public void toggleBookmark(GameSummary target) {
+            calls.add("toggleBookmark");
+            game = target;
         }
 
         @Override
-        public void setBookmarked(GameSummary game, boolean bookmarked) {
-            bookmarks.put(game.pgn(), bookmarked);
+        public void loadNote(GameSummary target) {
+            calls.add("loadNote");
         }
 
         @Override
-        public void setNote(GameSummary game, String note) {
-            notes.put(game.pgn(), note == null ? "" : note.strip());
+        public void saveNote(GameSummary target, String note) {
+            calls.add("saveNote");
+            text = note;
         }
 
         @Override
-        public boolean isReviewed(GameSummary game) {
-            return false;
+        public void loadReview(GameSummary target) {
+            calls.add("loadReview");
         }
 
         @Override
-        public String reviewFor(GameSummary game) {
-            return "";
+        public void setReviewed(GameSummary target, boolean value) {
+            calls.add("setReviewed");
+            reviewed = value;
         }
 
         @Override
-        public void setReviewed(GameSummary game, boolean reviewed) {
+        public void setReview(GameSummary target, String review) {
+            calls.add("setReview");
+            text = review;
         }
 
         @Override
-        public void setReview(GameSummary game, String review) {
-        }
-
-        @Override
-        public String loadWarning() {
-            return "";
+        public void loadWarning() {
+            calls.add("loadWarning");
         }
     }
 }

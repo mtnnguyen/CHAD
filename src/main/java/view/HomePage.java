@@ -7,6 +7,7 @@ import interface_adapter.GameRow;
 import interface_adapter.ImportController;
 import interface_adapter.ImportViewModel;
 import interface_adapter.LibraryController;
+import interface_adapter.LibraryViewModel;
 import interface_adapter.OpeningsController;
 import interface_adapter.OpeningsViewModel;
 import interface_adapter.PerformanceController;
@@ -36,6 +37,7 @@ public class HomePage extends JFrame {
 
     private final List<GameSummary> games = new ArrayList<>();
     private final LibraryController controller;
+    private final LibraryViewModel libraryViewModel;
     private final JButton importButton = new JButton("Import Games");
     private final GameTableModel tableModel = new GameTableModel();
     private final ImportController importController;
@@ -63,6 +65,7 @@ public class HomePage extends JFrame {
 
     public HomePage(
             LibraryController controller,
+            LibraryViewModel libraryViewModel,
             ImportController importController,
             DeleteController deleteController,
             OpeningsController openingsController,
@@ -75,6 +78,7 @@ public class HomePage extends JFrame {
         super("Chess Game Analyzer");
 
         this.controller = controller;
+        this.libraryViewModel = libraryViewModel;
         this.importController = importController;
         this.deleteController = deleteController;
         this.openingsController = openingsController;
@@ -395,14 +399,8 @@ public class HomePage extends JFrame {
 
     /** Builds and shows the matching library rows. */
     private void refreshTable() {
-        LibraryController.Snapshot snapshot =
-                controller.search(
-                        games,
-                        searchField.getText(),
-                        bookmarkedOnly.isSelected()
-                );
-
-        List<GameRow> rows = snapshot.rows();
+        controller.search(games, searchField.getText(), bookmarkedOnly.isSelected());
+        List<GameRow> rows = libraryViewModel.getRows();
 
         tableModel.setRows(rows);
         updateSelectAllButton();
@@ -419,7 +417,8 @@ public class HomePage extends JFrame {
             cards.show(content, LIST_CARD);
         }
 
-        String warning = controller.loadWarning();
+        controller.loadWarning();
+        String warning = libraryViewModel.getWarning();
         warning = warning.isEmpty() ? "" : " | " + warning;
 
         status.setText(
@@ -427,7 +426,7 @@ public class HomePage extends JFrame {
                         ? " No games imported" + warning
                         : " " + rows.size() + " of "
                         + games.size() + " game(s) shown | "
-                        + snapshot.bookmarkedCount()
+                        + libraryViewModel.getBookmarkedCount()
                         + " bookmarked" + importMessage + warning
         );
     }
@@ -457,13 +456,11 @@ public class HomePage extends JFrame {
             return;
         }
 
-        try {
-            controller.toggleBookmark(game);
-            refreshTable();
+        controller.toggleBookmark(game);
+        if (showSaveErrorIfAny()) {
+            return;
         }
-        catch (IOException ex) {
-            showSaveError(ex);
-        }
+        refreshTable();
     }
 
     private void setLibraryBusy(boolean busy) {
@@ -575,11 +572,8 @@ public class HomePage extends JFrame {
             return;
         }
 
-        JTextArea area = new JTextArea(
-                controller.noteFor(game),
-                10,
-                48
-        );
+        controller.loadNote(game);
+        JTextArea area = new JTextArea(libraryViewModel.getNote(), 10, 48);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
 
@@ -594,23 +588,21 @@ public class HomePage extends JFrame {
         );
 
         if (choice == JOptionPane.OK_OPTION) {
-            try {
-                controller.saveNote(game, area.getText());
+            controller.saveNote(game, area.getText());
+            if (!showSaveErrorIfAny()) {
                 refreshTable();
-            }
-            catch (IOException ex) {
-                showSaveError(ex);
             }
         }
     }
 
-    private void showSaveError(IOException ex) {
-        JOptionPane.showMessageDialog(
-                this,
-                "Could not save your library:\n" + ex.getMessage(),
-                "Save failed",
-                JOptionPane.ERROR_MESSAGE
-        );
+    /** Shows the last save error, if there was one, and reports whether it did. */
+    private boolean showSaveErrorIfAny() {
+        String error = libraryViewModel.getSaveError();
+        if (error.isEmpty()) {
+            return false;
+        }
+        JOptionPane.showMessageDialog(this, error, "Save failed", JOptionPane.ERROR_MESSAGE);
+        return true;
     }
 
     private void showImportMenu() {

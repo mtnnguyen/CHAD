@@ -9,6 +9,8 @@ import interface_adapter.DeletePresenter;
 import interface_adapter.ImportController;
 import interface_adapter.ImportPresenter;
 import interface_adapter.LibraryController;
+import interface_adapter.LibraryPresenter;
+import interface_adapter.LibraryViewModel;
 import interface_adapter.OpeningsController;
 import interface_adapter.OpeningsPresenter;
 import interface_adapter.OpeningsViewModel;
@@ -21,6 +23,7 @@ import interface_adapter.ReviewGamesViewModel;
 
 import use_case.DeleteInteractor;
 import use_case.ImportInteractor;
+import use_case.LibraryInteractor;
 import use_case.OpeningResultMapper;
 import use_case.OpeningsInteractor;
 import use_case.PerformanceCalculator;
@@ -38,8 +41,13 @@ public class Main {
 
             // Library
             LibraryStore libraryStore = new LibraryStore();
-            LibraryController library =
-                    new LibraryController(libraryStore);
+            LibraryViewModel libraryViewModel = new LibraryViewModel();
+            LibraryController library = new LibraryController(
+                    new LibraryInteractor(
+                            libraryStore,
+                            new LibraryPresenter(libraryViewModel)
+                    )
+            );
 
             // Import
             GameStore gameStore = new GameStore();
@@ -100,6 +108,7 @@ public class Main {
             // Create and display the application
             new HomePage(
                     library,
+                    libraryViewModel,
                     imports,
                     deletes,
                     openings,
