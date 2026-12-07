@@ -2,6 +2,8 @@
 
 CHAD is a Java Swing desktop application for importing, organizing, reviewing, and analyzing chess games. It helps players understand their performance, identify games worth reviewing, and track their progress.
 
+PRESENTATION LINK: https://canva.link/3vizsdznx7qjulv
+
 Built for **CSC207 — Software Design** at the University of Toronto.
 
 ## Features
