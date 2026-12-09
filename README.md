@@ -201,6 +201,3 @@ CSC207 — Group 01
 - Lichess API
 - PGN file format
 
-## Project Repository
-
-https://github.com/mtnnguyen/CHAD
